@@ -604,11 +604,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1794801536,
-        "narHash": "sha256-6F7JalfpktD/64f9Ncn1GtZHIygvas0A3uhi6ffQ+tc=",
+        "lastModified": 1796047929,
+        "narHash": "sha256-EJzXOSXs+AdlWZUzoDBl7sEKvMxpUxn+SSoJTzoxRD4=",
         "owner": "malleum",
         "repo": "hjem",
-        "rev": "422189dad9cd056f9d6cf416aa142a7e30f2585d",
+        "rev": "3b73f795dbe165a5cb04cfd371d268381074fce7",
         "type": "github"
       },
       "original": {
@@ -728,11 +728,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795553828,
-        "narHash": "sha256-Jj9hM5lRvXhcuJMIgv3ghpL/8doYqsRTgOkTIsmKMlo=",
+        "lastModified": 1796047940,
+        "narHash": "sha256-hnpVR+7CL58um4ZUC4J3/CZiXRqFNyCT6wFCOA0LL8o=",
         "owner": "malleum",
         "repo": "malleusite",
-        "rev": "7bafbeaea4d744eb725ac2d978562f76dd46ad12",
+        "rev": "5f18adc04a016ec665ada21c526842c713dc43e5",
         "type": "github"
       },
       "original": {
