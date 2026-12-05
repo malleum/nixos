@@ -126,8 +126,11 @@ in {
       # includeSubDomains on HSTS so a subdomain without TLS can't be locked out.
       #
       # The CSP lists everything the site really loads: since malleusite
-      # self-hosts its fonts and bundles Phaser, the only outside host a browser
-      # touches is mc-heads.net, for the player faces on /mc. Inline scripts and
+      # self-hosts its fonts and bundles Phaser, the only outside hosts a browser
+      # touches are mc-heads.net, for the player faces on /mc, and openbible.com,
+      # whose recordings /workout plays for the Advent reading (straight from
+      # there, chapter by chapter: without it in media-src every chapter fails
+      # and the phone says the reading won't play). Inline scripts and
       # styles stay allowed because the homepage, /hanzi, /legi and the 404 page
       # carry small inline ones; the policy still stops scripts, frames and
       # plugins from anywhere else, and keeps forms and <base> on this site.
@@ -141,7 +144,7 @@ in {
           "img-src 'self' data: blob: https://mc-heads.net"
           "font-src 'self' data:"
           "connect-src 'self' wss://${domain}"
-          "media-src 'self' data: blob:"
+          "media-src 'self' data: blob: https://openbible.com"
           "worker-src 'self' blob:"
           "object-src 'none'"
           "base-uri 'self'"
