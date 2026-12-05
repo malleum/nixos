@@ -8,8 +8,9 @@
 #
 # The app's own flake carries the server and its NixOS module; this file is the
 # part that only minoris needs: where the weather is, the power profile for a
-# machine that is not a laptop any more, and the kiosk session that puts a
-# browser full-screen on the panel at boot.
+# machine that is not a laptop any more, and the kiosk session that puts the
+# panel full-screen at boot -- the native one (hjem-panel, Godot), with the
+# browser page kept as the fallback.
 #
 # Nothing here is enabled by a host unless it lists `hjem` in its module set,
 # which is why the greetd autologin below cannot surprise another machine.
@@ -44,7 +45,7 @@
       # Then: sudo systemctl restart hjem
     '';
 
-    # The webcam, doing two jobs (see hjem's web/js/camera.js):
+    # The webcam, doing two jobs (see hjem's server/camera.py):
     #
     #   presence    at night, bring the backlight up while someone is standing
     #               in front of the panel, and let it fall when the room empties
@@ -56,55 +57,60 @@
     # bedroom, and presence is what makes a dimmed one readable when you walk
     # up to it; each is a little strange without the other.
     #
-    # The flag is what makes the camera usable at all -- getUserMedia would
-    # otherwise raise a permission prompt that nobody is standing there to
-    # answer, and a kiosk has no chrome to answer it with. It grants camera
-    # access to whatever the browser loads, which here is one page on
-    # 127.0.0.1 and nothing else, for the life of the session. Opening
-    # /dev/video0 itself is covered by `video` in modules/meta/user.nix.
+    # The server reads the camera (camera = "server" below), not the page: the
+    # native panel has no camera of its own, and the browser's was the part
+    # that kept dying -- suspended with the screen at night and never back,
+    # which left the panel lit in a dark room. ffmpeg reads /dev/video0 at two
+    # frames a second, scaled down to 48x36; the hjem module lets the service
+    # into the video group and the video devices through its sandbox. With
+    # the camera on the server the page (the fallback below) leaves it alone,
+    # so the browser needs no camera flag any more.
     #
-    # What leaves the page: an empty POST when something moves, and one number
-    # -- the mean brightness of a 48x36 grey frame -- for the light meter. No
-    # image is stored or sent anywhere. The camera LED is on while the panel is
-    # dark, and for a few seconds every ten minutes in daylight while it takes
-    # a reading; otherwise off.
+    # Nothing leaves the machine and no image is kept: each frame is reduced
+    # to "did something move" and one number, its mean brightness, and
+    # dropped.
     presence = true;
     lightMeter = true;
 
-    presenceFlags = lib.optional (presence || lightMeter) "--use-fake-ui-for-media-stream";
+    # The native panel, from wherever the running system has it, so that a
+    # restart after the menu's update button picks up the new build; the one
+    # this kiosk was built with if that is missing.
+    panel = "/run/current-system/sw/bin/hjem-panel";
+    panelBuilt = lib.getExe config.services.hjem.panelPackage;
 
-    # Chromium rather than Firefox: this page leans on canvas, and chromium's
-    # is faster on the integrated graphics in a machine of this vintage.
+    # The fallback, for when the native panel will not start: the same panel
+    # as a page in chromium, which is what ran here before. Chromium rather
+    # than Firefox: this page leans on canvas, and chromium's is faster on
+    # the integrated graphics in a machine of this vintage.
     # --kiosk hides everything; the rest suppress the first-run, crash-restore
     # and translate furniture that would otherwise sit over the clock forever.
     # (Translate in --disable-features is a no-op in current Chromium; the
     # translate bubble is kept away by the page's own notranslate meta.)
-    browserFlags = lib.concatStringsSep " " (presenceFlags
-      ++ [
-        "--kiosk"
-        "--ozone-platform=wayland"
-        "--enable-features=UseOzonePlatform"
-        "--noerrdialogs"
-        "--no-first-run"
-        "--no-default-browser-check"
-        "--disable-infobars"
-        "--disable-session-crashed-bubble"
-        "--disable-features=Translate,TranslateUI,InfiniteSessionRestore"
-        "--hide-scrollbars"
-        "--overscroll-history-navigation=0"
-        "--autoplay-policy=no-user-gesture-required"
-        "--password-store=basic"
-        "--check-for-update-interval=31536000"
-        # The output is powered down every night (DPMS), and chromium takes a
-        # window on no screen for a hidden one: it throttles the page's timers
-        # and suspends its media -- the camera that meters the room included,
-        # which more than once never came back, leaving the panel lit all the
-        # next night. The page has to stay fully awake while the screen sleeps.
-        "--disable-background-timer-throttling"
-        "--disable-renderer-backgrounding"
-        "--disable-backgrounding-occluded-windows"
-        "--disable-background-media-suspend"
-      ]);
+    browserFlags = lib.concatStringsSep " " [
+      "--kiosk"
+      "--ozone-platform=wayland"
+      "--enable-features=UseOzonePlatform"
+      "--noerrdialogs"
+      "--no-first-run"
+      "--no-default-browser-check"
+      "--disable-infobars"
+      "--disable-session-crashed-bubble"
+      "--disable-features=Translate,TranslateUI,InfiniteSessionRestore"
+      "--hide-scrollbars"
+      "--overscroll-history-navigation=0"
+      "--autoplay-policy=no-user-gesture-required"
+      "--password-store=basic"
+      "--check-for-update-interval=31536000"
+      # The output is powered down every night (DPMS), and chromium takes a
+      # window on no screen for a hidden one: it throttles the page's timers
+      # and suspends its media -- the camera that meters the room included,
+      # which more than once never came back, leaving the panel lit all the
+      # next night. The page has to stay fully awake while the screen sleeps.
+      "--disable-background-timer-throttling"
+      "--disable-renderer-backgrounding"
+      "--disable-backgrounding-occluded-windows"
+      "--disable-background-media-suspend"
+    ];
 
     # cage, with DPMS patched in (wlr-output-power-management; the patch is
     # _hjem-cage-dpms.patch next to this file). The panel used to go off by
@@ -128,15 +134,23 @@
         '';
     });
 
-    # What cage runs: the browser, and -- once it is up -- the pointer parked
-    # in the bottom-right corner. cage warps the pointer to the middle of the
-    # screen as it starts and draws its arrow there, over the clock, and
-    # nothing moves it until a mouse does: the page's `cursor: none` only
-    # applies once the pointer has moved over the page. cage speaks the
-    # virtual-pointer protocol, so wlrctl can make that move -- into the
-    # corner, where what is left of the arrow is off the edge of the screen
-    # and the page, having had its motion event, hides it anyway. Twice,
-    # because the first can land before the page has loaded.
+    # What cage runs: the panel -- `native` (hjem-panel) or `browser` (the
+    # page in chromium), the first argument -- and, once it is up, the pointer
+    # parked in the bottom-right corner. cage warps the pointer to the middle
+    # of the screen as it starts and draws its arrow there, over the clock,
+    # until a client hides it, and the page's `cursor: none` only applies once
+    # the pointer has moved over it. cage speaks the virtual-pointer protocol,
+    # so wlrctl can make that move -- into the corner, where what is left of
+    # the arrow is off the edge of the screen. Twice, because the first can
+    # land before the panel is up. The native panel hides the pointer itself
+    # (HJEM_KIOSK); the park stays for the page.
+    #
+    # The native panel runs on Wayland directly, so touch reaches it as touch
+    # (Godot's wl_touch), not as chromium's emulated mouse. HJEM_KIOSK also
+    # makes it check in with the server every second (/api/display?frame=),
+    # so a panel that stops drawing is noticed and restarted the same way as
+    # the browser below, and makes its own "restart" quit, for this loop to
+    # bring it back.
     #
     # And the panel's off switch. In a dark room hjem sets the backlight to 0
     # and the page to black, but this amdgpu panel is still lit at 0 -- only
@@ -150,7 +164,22 @@
       name = "hjem-kiosk-session";
       runtimeInputs = [pkgs.chromium pkgs.wlrctl pkgs.wlopm pkgs.swayidle pkgs.curl pkgs.coreutils pkgs.gnugrep];
       text = ''
-        chromium ${browserFlags} --user-data-dir="$1" ${url} &
+        mode=$1
+        if [ "$mode" = native ]; then
+          app=${panel}
+          [ -x "$app" ] || app=${panelBuilt}
+          # Godot prints to stdout; send it where cage's stderr goes, the
+          # journal (journalctl -b -t hjem-kiosk). Without libdecor: cage
+          # draws no decorations, so libdecor draws a title bar of its own,
+          # off the top of the screen, and Godot takes its height off the
+          # bottom of the panel.
+          HJEM_KIOSK=1 HJEM_URL=${url} GODOT_WAYLAND_DISABLE_LIBDECOR=1 \
+            "$app" --display-driver wayland >&2 &
+        else
+          # A leftover lock from a hard power cut makes chromium refuse to start.
+          rm -f "$2/Singleton"*
+          chromium ${browserFlags} --user-data-dir="$2" ${url} &
+        fi
         browser=$!
         trap 'kill "$browser" 2>/dev/null || true' TERM INT
 
@@ -174,19 +203,23 @@
             if reply=$(curl -fsS --max-time 2 ${url}/api/display 2>/dev/null); then
               misses=0
               case "$reply" in *'"off": true'*) want=off ;; esac
-              # hjem asking for the browser to be restarted -- the page saying
-              # its window has shrunk to a corner of the panel, or the page
-              # not having drawn since the panel came back on -- which no
-              # reload can fix: restart the browser, and the kiosk loop brings
-              # cage and chromium back up. The count only rises while hjem
+              # hjem asking for the panel to be restarted -- the page saying
+              # its window has shrunk to a corner of the panel, or the panel
+              # (either kind) not having drawn since the screen came back on
+              # -- which no reload can fix: stop it, and the kiosk loop brings
+              # cage and the panel back up. The count only rises while hjem
               # runs; a lower one is a restarted server.
               if [[ $reply =~ \"restarts\":\ ([0-9]+) ]]; then
                 count=''${BASH_REMATCH[1]}
                 if [ -n "$restarts" ] && [ "$count" -gt "$restarts" ]; then
-                  echo "hjem asks for a browser restart; restarting it" >&2
+                  echo "hjem asks for a panel restart; restarting it" >&2
                   power on
                   shown=on
+                  # A panel that has stopped drawing may not be listening for
+                  # TERM either; five seconds to go quietly, then KILL.
                   kill "$browser" 2>/dev/null || true
+                  sleep 5
+                  kill -KILL "$browser" 2>/dev/null || true
                 fi
                 restarts=$count
               fi
@@ -241,6 +274,11 @@
         profile="''${XDG_CACHE_HOME:-$HOME/.cache}/hjem-kiosk"
         mkdir -p "$profile"
 
+        # The native panel first; three immediate exits in a row and the rest
+        # of this boot is the browser page, which is what ran here before and
+        # draws the same panel. The next boot tries the native one again.
+        mode=native
+
         # amdgpu loads from udev in stage 2, and greetd can get here first. With
         # no /dev/dri/card* cage has nothing to open and exits at once -- five of
         # those and this script used to give up before the GPU ever arrived.
@@ -263,8 +301,10 @@
         # Wait for the server rather than letting chromium cache a connection
         # error as the page -- chromium does not retry an error page on its own,
         # so a panel that loaded too early would show "site can't be reached"
-        # until someone walked up with a keyboard. hjem no longer waits for the
-        # network before it listens, so this is normally a second or two.
+        # until someone walked up with a keyboard. (The native panel retries on
+        # its own, but has nothing to draw until the server answers either.)
+        # hjem no longer waits for the network before it listens, so this is
+        # normally a second or two.
         for _ in $(seq 1 180); do
           if curl -fsS --max-time 2 ${url}/api/health >/dev/null 2>&1; then break; fi
           sleep 1
@@ -272,32 +312,38 @@
 
         # Consecutive *immediate* exits mean something is actually broken (no
         # GPU, no seat, a bad flag). Two in a row and the next attempts use
-        # wlroots' software renderer: a panel drawn slowly beats a black one,
-        # and it is the difference between "the GPU driver is unhappy" and "the
-        # machine is dead" when you are looking at it from across a room. Five
+        # software rendering -- wlroots' for cage, Mesa's for the panel: a panel
+        # drawn slowly beats a black one, and it is the difference between "the
+        # GPU driver is unhappy" and "the machine is dead" when you are looking
+        # at it from across a room. For the native panel a third is the switch
+        # to the browser, which starts the count again; five with the browser
         # and we stand down, so greetd shows a login prompt to debug from.
         fails=0
         while true; do
           started=$(date +%s)
 
-          # A leftover lock from a hard power cut makes chromium refuse to start.
-          rm -f "$profile/Singleton"*
-
           if [ "$fails" -ge 2 ]; then
-            export WLR_RENDERER=pixman
-            say "attempt after $fails fast exits: software rendering"
+            export WLR_RENDERER=pixman LIBGL_ALWAYS_SOFTWARE=1
+            say "$mode, after $fails fast exits: software rendering"
+          else
+            unset WLR_RENDERER LIBGL_ALWAYS_SOFTWARE
           fi
 
-          cage -s -- ${lib.getExe session} "$profile" \
+          cage -s -- ${lib.getExe session} "$mode" "$profile" \
             2> >(systemd-cat -t hjem-kiosk -p warning) || true
 
           if [ $(( $(date +%s) - started )) -lt 15 ]; then
             fails=$(( fails + 1 ))
-            say "cage exited after $(( $(date +%s) - started ))s ($fails in a row)"
+            say "cage ($mode) exited after $(( $(date +%s) - started ))s ($fails in a row)"
           else
             fails=0
           fi
 
+          if [ "$mode" = native ] && [ "$fails" -ge 3 ]; then
+            say "the native panel will not start; the browser for the rest of this boot"
+            mode=browser
+            fails=0
+          fi
           if [ "$fails" -ge 5 ]; then
             say "five immediate exits; handing back to greetd"
             exit 1
@@ -407,6 +453,8 @@
       deadHours = "off";
 
       # The other half of the camera switches at the top of this file.
+      inherit presence lightMeter;
+      camera = "server";
       #
       # The dark-room threshold, from the panel's light log (menu > lumo >
       # registri): lamps on read 37, lamps off with the panel lit read 3. So
@@ -414,7 +462,6 @@
       # only above 40, which the lamps never reach, so one lights-off left the
       # panel off with them on again. Record another log after changing the
       # lamps or moving the panel.
-      inherit presence lightMeter;
       darkRoomLevel = 10.0;
       # Seconds a touch (or movement) keeps the panel on in a dark room; it
       # goes off the moment this runs out. The module default is 120.
@@ -451,7 +498,7 @@
     ];
 
     # cage is a wlroots compositor; without this there is no EGL and it exits
-    # before chromium ever starts. minoris does not list the `amd` module, which
+    # before the panel ever starts. minoris does not list the `amd` module, which
     # would otherwise have pulled it in.
     hardware.graphics.enable = true;
 
@@ -540,7 +587,7 @@
     # magnus is reached through minimus.
     networking.networkmanager.insertNameservers = ["1.1.1.1" "9.9.9.9"];
 
-    environment.systemPackages = [kiosk cage pkgs.chromium];
+    environment.systemPackages = [kiosk cage pkgs.chromium config.services.hjem.panelPackage];
 
     # initial_session logs straight into the panel at boot. default_session is
     # still tuigreet (modules/services/login_manager.nix), so quitting the kiosk

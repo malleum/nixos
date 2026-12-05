@@ -604,11 +604,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796483140,
-        "narHash": "sha256-RzY6rARDxFHS9bnrxpsj7M17jukNubRdaFvRpQE1qVk=",
+        "lastModified": 1796492606,
+        "narHash": "sha256-0d3czPtSmzqG9a0YvUN2axjgnlWiZGjFUdqWSDNgoNw=",
         "owner": "malleum",
         "repo": "hjem",
-        "rev": "95423fa2a1b6c8bee2da637e574af2cd3dd24c2d",
+        "rev": "6b899919dbbe9b12f36fd54e6a872332a82c0ca4",
         "type": "github"
       },
       "original": {
