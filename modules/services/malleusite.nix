@@ -69,9 +69,22 @@ in {
       '';
     };
 
-    # joshammer.com/workout's password (the workout from hjem, on a phone).
-    # Root-only; systemd hands it to the service as the credential
-    # `workout-password`, which is where malleusite looks for it.
+    # "Log in with rhysfuller.com": the site's registration there (client
+    # "malleusite", redirect https://joshammer.com/auth/callback). Root-only;
+    # systemd hands them to the service as the credentials `oidc-client-id`
+    # and `oidc-client-secret`, which is where malleusite looks for them.
+    sops.secrets.rhysfuller_client_id = {
+      sopsFile = ../secrets/rhysfuller.yaml;
+      key = "client_id";
+    };
+    sops.secrets.rhysfuller_client_secret = {
+      sopsFile = ../secrets/rhysfuller.yaml;
+      key = "client_secret";
+    };
+
+    # The old /workout password, kept as hjem's device key: posting it to
+    # /api/workout/login signs hjem's server in as malleum, since it can't do
+    # a browser sign-in. Handed over as the credential `workout-password`.
     sops.secrets.workout_password = {
       sopsFile = ../secrets/workout.yaml;
       key = "password";
@@ -90,7 +103,11 @@ in {
         User = "malleusite";
         Group = "malleusite";
         StateDirectory = stateDirName;
-        LoadCredential = ["workout-password:${config.sops.secrets.workout_password.path}"];
+        LoadCredential = [
+          "workout-password:${config.sops.secrets.workout_password.path}"
+          "oidc-client-id:${config.sops.secrets.rhysfuller_client_id.path}"
+          "oidc-client-secret:${config.sops.secrets.rhysfuller_client_secret.path}"
+        ];
         Environment = [
           "PORT=${toString port}"
           "HOME=${stateDir}"
@@ -101,6 +118,8 @@ in {
           # an internet-facing process has no business being able to read it.
           "MC_DIR=/var/lib/minecraft"
           "MALLEUSITE_LERNI=${lerniProgress}"
+          # Must match the redirect URI registered on rhysfuller.com exactly.
+          "OIDC_REDIRECT_URI=https://${domain}/auth/callback"
         ];
 
         # Hardening
