@@ -980,6 +980,7 @@
         "sops-nix": "sops-nix",
         "stable": "stable",
         "stylix": "stylix",
+        "swadesite": "swadesite",
         "teno": "teno",
         "termword": "termword",
         "ultimate-grapple": "ultimate-grapple",
@@ -1091,6 +1092,26 @@
       "original": {
         "owner": "danth",
         "repo": "stylix",
+        "type": "github"
+      }
+    },
+    "swadesite": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796671882,
+        "narHash": "sha256-KGsCqd2HRoLI0/319jCCLVwOdknyAS8AsFbHbXX9CTc=",
+        "owner": "malleum",
+        "repo": "swadesite",
+        "rev": "e2a71ed2cbafb1013ada908bcdee6265c0afba9b",
+        "type": "github"
+      },
+      "original": {
+        "owner": "malleum",
+        "repo": "swadesite",
         "type": "github"
       }
     },

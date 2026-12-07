@@ -11,6 +11,7 @@
       "mechphyll"
       "pipedream"
       "reverse-ssh-hub"
+      "swade"
       "ultimate-grapple"
     ];
 

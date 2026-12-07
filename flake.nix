@@ -59,6 +59,12 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # Private like malleusite: fetched with the GitHub token from modules/meta/nix.nix.
+    swadesite = {
+      url = "github:malleum/swadesite";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     hjem = {
       url = "github:malleum/hjem";
       inputs.nixpkgs.follows = "nixpkgs";

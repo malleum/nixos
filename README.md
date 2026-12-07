@@ -120,7 +120,7 @@ A few conventions carry most of the structure:
 | `amd` | AMD GPU tuning (ROCm and render-node fix on the desktop's discrete card) |
 | `ath` / `wif` | WiFi fixes for the Qualcomm WCN7850 and MediaTek MT7925 cards |
 | `dbt` | Windows entry and the UEFI shell in the boot menu |
-| `matrix` `malleusite` `balefire` `mc` `mechphyll` `ultimate-grapple` `pipedream` | Server services on minimus |
+| `matrix` `malleusite` `balefire` `mc` `mechphyll` `ultimate-grapple` `pipedream` `swade` | Server services on minimus |
 
 The authoritative list is `grep -rhoE 'flake\.modules\.(nixos|homeManager)\.[a-z-]+' modules | sed 's/.*\.//' | sort -u`.
 
