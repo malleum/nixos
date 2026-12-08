@@ -9,11 +9,16 @@
 # client's redirect URIs on rhysfuller.com. Either way the rulebook is invite-only: the owner
 # (malleum) and players who joined a game with the GM's invite code.
 #
+# The GM's assistant: `swade-agent` (on PATH) drives the table from this machine for an AI agent
+# (see `swade-agent docs`). It authenticates with a token in /var/lib/swade-agent/token, readable
+# by the swade-agent group (the service and the main user); nginx hides /api/agent/.
+#
 # DNS: swade.joshammer.com needs an A record to minimus (158.101.121.4), like balefire's.
 # No new ports: nginx already owns 80/443 (matrix.nix) and the Oracle VCN allows them.
 {inputs, ...}: {
   flake.modules.nixos.swade = {
     config,
+    hostConfig,
     lib,
     pkgs,
     ...
@@ -53,6 +58,9 @@
     };
 
     users.groups.swade = {};
+    users.groups.swade-agent = {};
+    users.users.${hostConfig.user.username}.extraGroups = ["swade-agent"];
+    environment.systemPackages = [pkg];
     users.users.swade = {
       isSystemUser = true;
       group = "swade";
@@ -74,10 +82,21 @@
         OIDC_REDIRECT_URI = "https://${domain}/auth/callback";
         # The rhysfuller.com account that owns the site (can always open the rulebook and make games).
         SWADE_OWNER = "malleum";
+        AGENT_TOKEN_FILE = "/var/lib/swade-agent/token";
       };
 
       serviceConfig = {
         ExecStart = lib.getExe pkg;
+        # The assistant's token: made once, readable by the service and the swade-agent group.
+        ExecStartPre = "+${pkgs.writeShellScript "swade-agent-token" ''
+          install -d -m 0750 -o root -g swade-agent /var/lib/swade-agent
+          if [ ! -s /var/lib/swade-agent/token ]; then
+            (umask 0027; ${pkgs.openssl}/bin/openssl rand -hex 32 > /var/lib/swade-agent/token)
+          fi
+          chown root:swade-agent /var/lib/swade-agent/token
+          chmod 0640 /var/lib/swade-agent/token
+        ''}";
+        SupplementaryGroups = ["swade-agent"];
         User = "swade";
         Group = "swade";
         StateDirectory = "swade";
@@ -117,6 +136,8 @@
         proxyPass = upstream;
         extraConfig = "client_max_body_size 12m;";
       };
+      # The assistant's API is for this machine only.
+      locations."/api/agent/".return = "404";
       # The live table. Split out so the Upgrade headers and the long read timeout apply only here.
       locations."~ ^/api/games/[^/]+/ws$" = {
         proxyPass = upstream;
