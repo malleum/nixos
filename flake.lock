@@ -1102,11 +1102,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796771505,
-        "narHash": "sha256-kwE5OeKlHXJS1prsLMWvvhMFwDoaJ7dacd6GQQjjLHc=",
+        "lastModified": 1796849869,
+        "narHash": "sha256-8IlGxCaNR3i4C/9bWZqGAqiHcA199eBqM3cUptlLXq8=",
         "owner": "malleum",
         "repo": "swadesite",
-        "rev": "b33d27a00029bf84ac8416930ba072be93e62b58",
+        "rev": "8edcb0032fc37ea5e84dcd1fdf33db81a5a0decd",
         "type": "github"
       },
       "original": {
