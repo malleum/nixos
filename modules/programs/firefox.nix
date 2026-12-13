@@ -176,11 +176,36 @@ let
   # Firefox rewrites these itself and then prefers its own copy over ours:
   # search.json pins the old engine list, handlers.json the per-type download
   # actions (csv -> LibreOffice etc.; the always_ask pref takes over once it's gone).
-  resetProfileFiles = lib: home: profile:
+  #
+  # extensions.json and addonStartup.json.lz4 are Firefox's add-on registry. It
+  # only re-reads an add-on when the .xpi's mtime changes, and every store path
+  # has mtime 1, so a new version from Nix goes unnoticed: uBlock Origin sat at
+  # 1.70.0 in the registry while 1.77.4 was linked in, and YouTube ads got
+  # through. When the extension set changes, drop the registry (and the startup
+  # cache that holds the old manifests) so Firefox rescans. Settings and filter
+  # lists live in storage/ under a UUID from prefs.js, so they survive. A running
+  # Firefox would write its stale registry back on exit, so a locked profile is
+  # left for the next switch.
+  resetProfileFiles = lib: pkgs: home: profile: let
+    dir = "${home}/.mozilla/firefox/${profile}";
+    stamp = builtins.hashString "sha256" (lib.concatMapStringsSep "\n" toString (extensionsFor pkgs));
+  in
     lib.hm.dag.entryBefore ["writeBoundary"] ''
-      run rm -f ${home}/.mozilla/firefox/${profile}/search.json.mozlz4
-      run rm -f ${home}/.mozilla/firefox/${profile}/search.json.mozlz4.bak
-      run rm -f ${home}/.mozilla/firefox/${profile}/handlers.json
+      run rm -f ${dir}/search.json.mozlz4
+      run rm -f ${dir}/search.json.mozlz4.bak
+      run rm -f ${dir}/handlers.json
+
+      if [ -d ${dir} ] && [ "$(cat ${dir}/.nix-extensions-stamp 2>/dev/null)" != "${stamp}" ]; then
+        lock=$(readlink ${dir}/lock 2>/dev/null || true) # "ip:+pid" while running
+        lockpid=''${lock##*+}
+        if [ -n "$lockpid" ] && kill -0 "$lockpid" 2>/dev/null; then
+          warnEcho "Firefox profile ${profile} is open; close it and switch again to pick up extension updates."
+        else
+          run rm -f ${dir}/extensions.json ${dir}/addonStartup.json.lz4
+          run rm -rf ${home}/.cache/mozilla/firefox/${profile}/startupCache
+          run sh -c 'echo ${stamp} > ${dir}/.nix-extensions-stamp'
+        fi
+      fi
     '';
 in {
   flake.modules.homeManager.gui = {
@@ -189,7 +214,7 @@ in {
     lib,
     ...
   }: {
-    home.activation.resetFirefoxProfileFiles = resetProfileFiles lib hostConfig.user.homeDirectory "default";
+    home.activation.resetFirefoxProfileFiles = resetProfileFiles lib pkgs hostConfig.user.homeDirectory "default";
 
     stylix.targets.firefox = {
       enable = true;
@@ -249,7 +274,7 @@ in {
       settings.StartupWMClass = "firefox-work";
     };
 
-    home.activation.resetFirefoxWorkProfileFiles = resetProfileFiles lib hostConfig.user.homeDirectory "work";
+    home.activation.resetFirefoxWorkProfileFiles = resetProfileFiles lib pkgs hostConfig.user.homeDirectory "work";
 
     stylix.targets.firefox.profileNames = ["work"];
 
