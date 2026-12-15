@@ -13,6 +13,8 @@
 let
   matrixDomain = "ws42.top";
   adminDomain = "admin.ws42.top";
+  # FluffyChat Web (trial alongside Element Web; separate origin, so no shared sessions)
+  chatDomain = "chat.ws42.top";
   matrixSecretsFile = ../secrets/matrix.yaml;
   # Optional: custom background for Element login/startup page.
   # Set to a store path (e.g. ./my-bg.jpg) or a URL string (e.g. "https://example.com/bg.jpg").
@@ -73,6 +75,20 @@ in {
         };
       };
     };
+
+    # FluffyChat Web with ws42.top preset (skips the homeserver picker).
+    # Keys: see config.sample.json in the FluffyChat source.
+    fluffychatWeb = pkgs.runCommandLocal "fluffychat-web-configured" {} ''
+      cp -r ${pkgs.fluffychat-web} $out
+      chmod -R +w $out
+      cat > $out/config.json <<'JSON'
+      ${builtins.toJSON {
+        applicationName = "ws42";
+        defaultHomeserver = matrixDomain;
+        presetHomeserver = matrixDomain;
+      }}
+      JSON
+    '';
 
     # Synapse Admin with ws42.top as default homeserver (using the main domain for API)
     synapseAdmin = pkgs.runCommandLocal "synapse-admin-configured" {} ''
@@ -364,6 +380,20 @@ in {
               extraConfig = "default_type image/png;";
             };
           });
+      };
+
+      # --- FluffyChat Web at chat.ws42.top (static; talks to ws42.top directly) ---
+      virtualHosts.${chatDomain} = {
+        forceSSL = true;
+        enableACME = true;
+        root = fluffychatWeb;
+        locations."/" = {
+          tryFiles = "$uri $uri/ /index.html";
+        };
+        # Don't let browsers keep a stale app shell after a deploy
+        locations."= /index.html".extraConfig = "add_header Cache-Control \"no-cache\";";
+        locations."= /config.json".extraConfig = "add_header Cache-Control \"no-cache\";";
+        locations."= /flutter_service_worker.js".extraConfig = "add_header Cache-Control \"no-cache\";";
       };
 
       # --- Synapse Admin UI at admin.ws42.top ---

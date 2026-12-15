@@ -93,6 +93,7 @@
       packages = [
         jiamb
         element
+        pkgs.fluffychat
         signal
       ];
       file.".config/iamb/config.toml".source = (pkgs.formats.toml {}).generate "iamb-config" {
