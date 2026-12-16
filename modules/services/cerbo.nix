@@ -10,8 +10,8 @@
 # magnus. If magnus is off, cerbo says the model is unreachable and the tunnel
 # keeps retrying every 30 s until it is back.
 #
-# Port 8091 is pipedream's on minimus too, but only on its loopback; the
-# client end of the tunnel there takes 8092 instead.
+# Port 8091 was pipedream's on minimus too (loopback only; pipedream is off
+# there since 2026-12-16), so the client end of the tunnel there takes 8092.
 {inputs, ...}: let
   # Where things live, so "the X repo" does not start with a search of $HOME.
   repoHints = ''

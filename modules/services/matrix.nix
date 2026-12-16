@@ -28,6 +28,9 @@ in {
     ...
   }: let
     acmeEmail = hostConfig.user.email;
+    lkJwtPort = 8080;
+    # Must match exactly between Synapse's matrix_rtc transport and lk-jwt-service.
+    livekitWsUrl = "wss://${matrixDomain}/_livekit/";
     # Optional welcome background: URL to use in Element config (null = no custom branding)
     welcomeBgUrl =
       if elementWelcomeBackground == null
@@ -107,6 +110,44 @@ in {
       key = "matrix_registration_secret";
       restartUnits = ["matrix-synapse.service"];
     };
+    # lk-jwt-service as a Synapse application service (see the lk-jwt section).
+    sops.secrets.lk-jwt-as-token = {
+      sopsFile = matrixSecretsFile;
+      key = "lk_jwt_as_token";
+    };
+    sops.secrets.lk-jwt-hs-token = {
+      sopsFile = matrixSecretsFile;
+      key = "lk_jwt_hs_token";
+    };
+    # Read by Synapse (app_service_config_files) and, through LoadCredential,
+    # by lk-jwt-service, so both always hold the same pair of tokens.
+    sops.templates.lk-jwt-registration = {
+      content = builtins.toJSON {
+        id = "lk-jwt-service";
+        as_token = config.sops.placeholder.lk-jwt-as-token;
+        hs_token = config.sops.placeholder.lk-jwt-hs-token;
+        sender_localpart = "_lk_jwt_service";
+        # It must cover every local user to check room membership, but needs
+        # no events (url = null) and claims nobody (exclusive = false).
+        namespaces.users = [
+          {
+            exclusive = false;
+            regex = ".*";
+          }
+        ];
+        url = null;
+        rate_limited = false;
+        "io.element.msc4502.scopes" = ["urn:matrix:client:io.element.msc4502:rooms:is_joined"];
+        # Synapse forwards /_matrix/{client,federation}/.../rtc/livekit/* here.
+        "io.element.msc4512.proxy_prefix" = "rtc/livekit";
+        "io.element.msc4512.proxy_url" = "http://127.0.0.1:${toString lkJwtPort}";
+      };
+      owner = "matrix-synapse";
+      group = "matrix-synapse";
+      mode = "0440";
+      restartUnits = ["matrix-synapse.service" "lk-jwt-service.service"];
+    };
+
     sops.secrets.matrix-livekit-key = {
       sopsFile = matrixSecretsFile;
       key = "matrix_livekit_key";
@@ -195,10 +236,35 @@ in {
         experimental_features = {
           msc3266_enabled = true; # Room summary API
           msc4222_enabled = true; # SyncV2 state_after (reliable call state tracking)
+          msc4143_enabled = true; # unstable /rtc/transports, for clients that haven't moved to v1
+          msc4502_enabled = true; # lets lk-jwt-service check room membership
+          msc4512_enabled = true; # proxies /rtc/livekit/* to lk-jwt-service
         };
 
         # MSC4140: delayed events for call participation signalling (prevents stuck calls)
         max_event_delay_duration = "24h";
+
+        # lk-jwt-service runs as an application service (registration above).
+        app_service_config_files = [config.sops.templates.lk-jwt-registration.path];
+
+        # MatrixRTC transports, served at /_matrix/client/v1/rtc/transports.
+        # m.livekit: current clients, which get tokens through Synapse
+        # (proxied to lk-jwt-service). livekit + livekit_service_url: the
+        # legacy shape, same as the rtc_foci in .well-known, for older clients.
+        # The url must equal lk-jwt-service's LIVEKIT_URL exactly.
+        matrix_rtc = {
+          transports = [
+            {
+              type = "m.livekit";
+              url = livekitWsUrl;
+            }
+            {
+              type = "livekit";
+              livekit_service_url = "https://${matrixDomain}/_lk-jwt/";
+            }
+          ];
+          advertise_msc4195_stable = true;
+        };
 
         # Rate limits tuned for call heartbeats / E2EE key sharing
         rc_message = {
@@ -245,6 +311,15 @@ in {
         # latency). Not in allowedTCPPorts, so only reachable on the box:
         #   curl -s localhost:6789/metrics | grep -E 'livekit_(packet|jitter|nack|pli|forward)'
         prometheus.port = 6789;
+
+        # Participant join/leave events to lk-jwt-service, which uses them to
+        # end a dropped user's call membership instead of leaving a ghost in
+        # the call. api_key is the key's *name* (the secret stays in sops) and
+        # must be the one lk-jwt-service signs with.
+        webhook = {
+          api_key = "lk-jwt-service";
+          urls = ["http://127.0.0.1:${toString lkJwtPort}/sfu_webhook"];
+        };
         # Live room/track state during a call: curl -s localhost:7070/debug/rooms
         debug_handler.port = 7070;
 
@@ -281,8 +356,8 @@ in {
     services.lk-jwt-service = {
       enable = true;
       keyFile = config.sops.secrets.matrix-livekit-key.path;
-      livekitUrl = "wss://${matrixDomain}/_livekit/";
-      port = 8080;
+      livekitUrl = livekitWsUrl;
+      port = lkJwtPort;
       # TEMPORARY: nixpkgs' cargo setup hook now exports AWS_LC_SYS_USE_SYSTEM=1
       # for every Rust build, and lk-jwt-service 0.9.0 does not list aws-lc, so
       # its aws-lc-sys panics ("requires a system-installed AWS-LC") and there
@@ -296,8 +371,24 @@ in {
           '';
       });
     };
-    # lk-jwt-service >= 0.5.0 refuses to start without this (no more implicit "*").
-    systemd.services.lk-jwt-service.environment.LIVEKIT_FULL_ACCESS_HOMESERVERS = matrixDomain;
+    # Application-service mode (required from 0.11; supported since 0.10).
+    # Clients on the current MatrixRTC API ask Synapse for tokens and Synapse
+    # proxies to this service; older clients still hit /sfu/get and /get_token
+    # through nginx's /_lk-jwt/, which now also verify room membership.
+    systemd.services.lk-jwt-service = {
+      environment = {
+        LIVEKIT_HS_SERVER_NAME = matrixDomain;
+        LIVEKIT_AS_REGISTRATION_FILE = "/run/credentials/lk-jwt-service.service/registration";
+        # Talk to Synapse directly rather than out through the public URL.
+        LIVEKIT_CS_API_URL_OVERRIDES = "${matrixDomain}=http://127.0.0.1:8008";
+        # Backstop for missed webhooks: re-check delegated leaves this often.
+        LIVEKIT_SANITY_CHECK_INTERVAL_SECONDS = "30";
+        # 0.10.x refuses to start without it; 0.11 removed it -- drop then.
+        LIVEKIT_FULL_ACCESS_HOMESERVERS = matrixDomain;
+      };
+      serviceConfig.LoadCredential = ["registration:${config.sops.templates.lk-jwt-registration.path}"];
+      after = ["matrix-synapse.service"];
+    };
 
     # --- TLS with ACME (Let's Encrypt); use your userconfig email ---
     security.acme = {
