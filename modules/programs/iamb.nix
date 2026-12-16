@@ -179,6 +179,9 @@
             "=t" = ":react thinking<Enter>";
             "=u" = ":react thumbsup<Enter>";
             "=w" = ":react watermelon<Enter>";
+            # Distorted Face (U+1FAEA, Unicode 17): not in iamb's shortcode
+            # list yet, so `react!` sends it literally.
+            "=x" = ":react! 🫪<Enter>";
             "=y" = ":react tada<Enter>";
           };
 
