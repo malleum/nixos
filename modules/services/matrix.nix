@@ -228,7 +228,33 @@ in {
       keyFile = config.sops.secrets.matrix-livekit-key.path;
       settings = {
         port = 7880;
+
+        # --- Call/screenshare diagnostics ("medium") ---
+        # Read with: journalctl -u livekit -o cat | jq -c 'select(.level != "debug" or (.logger | endswith(".cc")))'
+        logging = {
+          level = "info";
+          json = true;
+          # pion (WebRTC stack) defaults to error; warn surfaces ICE/DTLS/
+          # connection trouble without per-packet noise.
+          pion_level = "warn";
+          # Congestion control: bandwidth estimates and layer allocation,
+          # i.e. why a screenshare drops resolution or stutters.
+          component_levels."transport.cc" = "debug";
+        };
+        # Prometheus metrics (packet loss, jitter, NACK/PLI, bitrate, forward
+        # latency). Not in allowedTCPPorts, so only reachable on the box:
+        #   curl -s localhost:6789/metrics | grep -E 'livekit_(packet|jitter|nack|pli|forward)'
+        prometheus.port = 6789;
+        # Live room/track state during a call: curl -s localhost:7070/debug/rooms
+        debug_handler.port = 7070;
+
         rtc = {
+          # Periodic SFU forwarding-latency summaries in the log
+          forward_stats = {
+            summary_interval = "1m";
+            report_interval = "1m";
+            report_window = "5m";
+          };
           port_range_start = 50000;
           port_range_end = 51000;
           # STUN discovers external IP and creates NAT mapping (158.101.121.4/10.0.0.221)
