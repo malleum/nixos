@@ -50,6 +50,7 @@
   #   cls      -- was in modules/packages/cli.nix
   #   lerni    -- was in modules/packages/more_cli.nix
   #   termword -- likewise
+  #   s-comm   -- FluffyChat fork; installed next to pkgs.fluffychat (cht)
   flake.modules.homeManager.src = {pkgs, ...}: let
     inherit (pkgs.stdenv.hostPlatform) system;
   in {
@@ -57,6 +58,7 @@
       inputs.cls.packages.${system}.default
       inputs.lerni.packages.${system}.default
       inputs.termword.packages.${system}.default
+      inputs.s-comm.packages.${system}.s-comm-linux
     ];
   };
 }

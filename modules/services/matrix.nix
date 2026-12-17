@@ -10,11 +10,13 @@
 # If Element shows "Cannot reach homeserver": from the server run
 #   curl -sI https://ws42.top/_matrix/client/versions
 # and check matrix-synapse + nginx (systemctl status matrix-synapse nginx; journalctl -u matrix-synapse -n 30).
-let
+{inputs, ...}: let
   matrixDomain = "ws42.top";
   adminDomain = "admin.ws42.top";
   # FluffyChat Web (trial alongside Element Web; separate origin, so no shared sessions)
   chatDomain = "chat.ws42.top";
+  # s-comm Web (our FluffyChat fork, github:LibertyLutherMoffitt/s-comm)
+  scommDomain = "s-comm.ws42.top";
   matrixSecretsFile = ../secrets/matrix.yaml;
   # Optional: custom background for Element login/startup page.
   # Set to a store path (e.g. ./my-bg.jpg) or a URL string (e.g. "https://example.com/bg.jpg").
@@ -81,12 +83,44 @@ in {
 
     # FluffyChat Web with ws42.top preset (skips the homeserver picker).
     # Keys: see config.sample.json in the FluffyChat source.
+    #
+    # nixpkgs' build skips upstream's scripts/prepare-web.sh, so it lacks the
+    # LiveKit E2EE worker (e2ee.worker.dart.js, HKDF-patched) and the
+    # native_executor/Imaging helpers. Without the worker, calls die with
+    # "Null check operator used on a null value" on join. Take those files from
+    # the upstream release of the same version, whose pubspec.lock is identical.
+    fluffychatUpstreamWeb = pkgs.fetchzip {
+      url = "https://github.com/krille-chan/fluffychat/releases/download/v${pkgs.fluffychat-web.version}/fluffychat-web.tar.gz";
+      hash = "sha256-mH6rqJn9hwZBM+5oshtulpcH/TaUc9FjfZIlHlxbY9E=";
+    };
     fluffychatWeb = pkgs.runCommandLocal "fluffychat-web-configured" {} ''
       cp -r ${pkgs.fluffychat-web} $out
       chmod -R +w $out
+      # Fails the build (instead of serving a mismatched worker) if nixpkgs
+      # bumps fluffychat-web: update the hash above then.
+      cmp ${pkgs.fluffychat-web}/version.json ${fluffychatUpstreamWeb}/web/version.json
+      for f in e2ee.worker.dart.js native_executor.js Imaging.js Imaging.wasm; do
+        cp ${fluffychatUpstreamWeb}/web/$f $out/$f
+      done
       cat > $out/config.json <<'JSON'
       ${builtins.toJSON {
         applicationName = "ws42";
+        defaultHomeserver = matrixDomain;
+        presetHomeserver = matrixDomain;
+      }}
+      JSON
+    '';
+
+    # s-comm Web, ws42.top preset. Its flake's web build already includes the
+    # E2EE worker and Imaging files. The output is plain files with no store
+    # references, so take the x86_64 build: minimus is deployed from magnus,
+    # and this avoids compiling Flutter under aarch64 emulation.
+    scommWeb = pkgs.runCommandLocal "s-comm-web-configured" {} ''
+      cp -r ${inputs.s-comm.packages.x86_64-linux.s-comm-web} $out
+      chmod -R +w $out
+      cat > $out/config.json <<'JSON'
+      ${builtins.toJSON {
+        applicationName = "s-comm";
         defaultHomeserver = matrixDomain;
         presetHomeserver = matrixDomain;
       }}
@@ -507,6 +541,23 @@ in {
         locations."/" = {
           tryFiles = "$uri $uri/ /index.html";
         };
+        # Don't let browsers keep a stale app shell after a deploy
+        locations."= /index.html".extraConfig = "add_header Cache-Control \"no-cache\";";
+        locations."= /config.json".extraConfig = "add_header Cache-Control \"no-cache\";";
+        locations."= /flutter_service_worker.js".extraConfig = "add_header Cache-Control \"no-cache\";";
+      };
+
+      # --- s-comm Web at s-comm.ws42.top (static; talks to ws42.top directly) ---
+      virtualHosts.${scommDomain} = {
+        forceSSL = true;
+        enableACME = true;
+        root = scommWeb;
+        locations."/" = {
+          tryFiles = "$uri $uri/ /index.html";
+        };
+        # A missing script must 404, not fall back to index.html: the browser
+        # would load the HTML as the E2EE worker and calls would hang on join.
+        locations."~ \\.(js|wasm|mjs)$".tryFiles = "$uri =404";
         # Don't let browsers keep a stale app shell after a deploy
         locations."= /index.html".extraConfig = "add_header Cache-Control \"no-cache\";";
         locations."= /config.json".extraConfig = "add_header Cache-Control \"no-cache\";";

@@ -400,6 +400,7 @@ in {
       (to "2" {appId = "iamb";})
       (to "2" {title = ".*Element.*";})
       (to "2" {appIdRegex = "(?i)^(chat\\.fluffy\\.)?fluffychat$";})
+      (to "2" {appId = "top.ws42.SComm";})
       (to "3" {titleExact = "kitty";})
       (to "3" {titleExact = "foot";})
       (to "4" {title = ".*(Steam|Minecraft|Prism Launcher|Terraria|War|resident|Resident|Pipedream).*";})

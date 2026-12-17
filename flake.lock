@@ -864,6 +864,22 @@
         "type": "github"
       }
     },
+    "nixpkgs_2": {
+      "locked": {
+        "lastModified": 1797333387,
+        "narHash": "sha256-9v7b6pvlx1WyNgmmyRbquy/NZUev21epOQBK3x6jFUM=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "0e38b80e89954d74990f056730ca713b6d95cdd6",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixos-unstable",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
     "nur": {
       "inputs": {
         "flake-parts": "flake-parts_4",
@@ -977,6 +993,7 @@
         "nur": "nur",
         "pipedream": "pipedream",
         "rask": "rask",
+        "s-comm": "s-comm",
         "sops-nix": "sops-nix",
         "stable": "stable",
         "stylix": "stylix",
@@ -1023,6 +1040,25 @@
       "original": {
         "owner": "oxalica",
         "repo": "rust-overlay",
+        "type": "github"
+      }
+    },
+    "s-comm": {
+      "inputs": {
+        "nixpkgs": "nixpkgs_2"
+      },
+      "locked": {
+        "lastModified": 1797485194,
+        "narHash": "sha256-XIcHnigwYzX9r1FnmJ9HY7lH6Gxdcvgl3RqFPtcwC5U=",
+        "owner": "LibertyLutherMoffitt",
+        "repo": "s-comm",
+        "rev": "149219e6b3ccf5e7e72771f1a5d20e0394bbd2f9",
+        "type": "github"
+      },
+      "original": {
+        "owner": "LibertyLutherMoffitt",
+        "ref": "nix-flake",
+        "repo": "s-comm",
         "type": "github"
       }
     },
