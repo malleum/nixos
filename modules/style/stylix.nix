@@ -73,6 +73,7 @@
     stylix.targets = {
       bat.enable = false; # tokyonight, set in modules/programs/cli.nix
       rofi.enable = false;
+      river.enable = false;
     };
   };
 }
