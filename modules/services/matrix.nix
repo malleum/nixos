@@ -57,12 +57,15 @@ in {
         default_theme = "dark";
         # On mobile: stay on the web app for sign-up/login instead of prompting to download the app
         mobile_guide_toast = false;
-        # When they do choose "Get the app", recommend Element Classic (not Element X)
-        mobile_guide_app_variant = "element-classic";
+        # The phone app we recommend is FluffyChat: Element Classic can't do
+        # Element Call (its group calls fall back to Jitsi), and Element X has
+        # the stuck-send bug. These links show on Element Web's
+        # unsupported-browser page; its "get the app" page (/mobile_guide/)
+        # only knows Element's own apps, so nginx redirects that instead.
         mobile_builds = {
-          ios = "https://apps.apple.com/app/element-messenger/id1083446067";
-          android = "https://play.google.com/store/apps/details?id=im.vector.app";
-          fdroid = "https://f-droid.org/en/packages/im.vector.app/";
+          ios = "https://apps.apple.com/app/fluffychat/id1551469600";
+          android = "https://play.google.com/store/apps/details?id=chat.fluffy.fluffychat";
+          fdroid = "https://f-droid.org/packages/chat.fluffy.fluffychat/";
         };
         branding = pkgs.lib.optionalAttrs (welcomeBgUrl != null) {
           welcome_background_url = welcomeBgUrl;
@@ -452,6 +455,9 @@ in {
             "/" = {
               tryFiles = "$uri $uri/ /index.html";
             };
+            # Element Web's "get the app" page, hard-wired to Element's apps.
+            # FluffyChat's site has the store and F-Droid links instead.
+            "/mobile_guide/".return = "302 https://fluffychat.im/";
             "/.well-known/matrix/server" = {
               return = "200 '{\"m.server\": \"${matrixDomain}:443\"}'";
               extraConfig = ''
