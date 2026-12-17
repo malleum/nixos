@@ -31,6 +31,9 @@ in {
   }: let
     acmeEmail = hostConfig.user.email;
     lkJwtPort = 8080;
+    # Not a secret: it's in every login URL. Registered on rhysfuller.com with
+    # redirect URI https://ws42.top/_synapse/client/oidc/callback.
+    rhysfullerClientId = "nwAwqsWuZodlwSTwOf1g8D9s8yeBdQESYkUclUwP";
     # Must match exactly between Synapse's matrix_rtc transport and lk-jwt-service.
     livekitWsUrl = "wss://${matrixDomain}/_livekit/";
     # Optional welcome background: URL to use in Element config (null = no custom branding)
@@ -57,12 +60,15 @@ in {
         default_theme = "dark";
         # On mobile: stay on the web app for sign-up/login instead of prompting to download the app
         mobile_guide_toast = false;
-        # When they do choose "Get the app", recommend Element Classic (not Element X)
-        mobile_guide_app_variant = "element-classic";
+        # The phone app we recommend is FluffyChat: Element Classic can't do
+        # Element Call (its group calls fall back to Jitsi), and Element X has
+        # the stuck-send bug. These links show on Element Web's
+        # unsupported-browser page; its "get the app" page (/mobile_guide/)
+        # only knows Element's own apps, so nginx redirects that instead.
         mobile_builds = {
-          ios = "https://apps.apple.com/app/element-messenger/id1083446067";
-          android = "https://play.google.com/store/apps/details?id=im.vector.app";
-          fdroid = "https://f-droid.org/en/packages/im.vector.app/";
+          ios = "https://apps.apple.com/app/fluffychat/id1551469600";
+          android = "https://play.google.com/store/apps/details?id=chat.fluffy.fluffychat";
+          fdroid = "https://f-droid.org/packages/chat.fluffy.fluffychat/";
         };
         branding = pkgs.lib.optionalAttrs (welcomeBgUrl != null) {
           welcome_background_url = welcomeBgUrl;
@@ -182,6 +188,18 @@ in {
       restartUnits = ["matrix-synapse.service" "lk-jwt-service.service"];
     };
 
+    # "Continue with rhysfuller.com" (OIDC). The secret is the one registered
+    # for client `rhysfullerClientId` on rhysfuller.com; Synapse reads it from
+    # the file (client_secret_path), so it never enters the Nix store.
+    sops.secrets.rhysfuller-oidc-client-secret = {
+      sopsFile = matrixSecretsFile;
+      key = "rhysfuller_oidc_client_secret";
+      owner = "matrix-synapse";
+      group = "matrix-synapse";
+      mode = "0440";
+      restartUnits = ["matrix-synapse.service"];
+    };
+
     sops.secrets.matrix-livekit-key = {
       sopsFile = matrixSecretsFile;
       key = "matrix_livekit_key";
@@ -234,6 +252,8 @@ in {
 
     # --- Synapse ---
     services.matrix-synapse = {
+      # Added to the module's default extras: authlib, for rhysfuller.com login.
+      extras = ["oidc"];
       enable = true;
       extraConfigFiles = [config.sops.templates.matrix-synapse-secrets.path];
       settings = {
@@ -277,6 +297,56 @@ in {
 
         # MSC4140: delayed events for call participation signalling (prevents stuck calls)
         max_event_delay_duration = "24h";
+
+        # "Continue with rhysfuller.com" on every client's login page. One
+        # registration covers all clients (web on any subdomain, phones,
+        # desktop): they all log in through Synapse, and rhysfuller.com only
+        # ever returns to Synapse's callback. Passwords keep working too.
+        oidc_providers = [
+          {
+            idp_id = "rhysfuller";
+            idp_name = "rhysfuller.com";
+            discover = true;
+            issuer = "https://rhysfuller.com/o";
+            client_id = rhysfullerClientId;
+            client_secret_path = config.sops.secrets.rhysfuller-oidc-client-secret.path;
+            client_auth_method = "client_secret_post";
+            pkce_method = "always";
+            scopes = ["openid" "profile" "email"];
+            user_profile_method = "userinfo_endpoint";
+            # Existing ws42.top accounts are linked by matching username, on
+            # first login; after that Synapse follows the rhysfuller.com `sub`.
+            allow_existing_users = true;
+            user_mapping_provider.config = {
+              subject_claim = "sub";
+              # matrix_username is set by Rhys, so it's trusted to match an
+              # existing account ("x", "@x" or "@x:ws42.top"; another
+              # server's ID is ignored). Without one, the suggestion gets a
+              # "new-" prefix so it can never match, and so take over, an
+              # existing account (bots included); confirm_localpart then lets
+              # a new user pick any free name.
+              localpart_template = ''
+                {%- set m = (user.matrix_username or "") | trim -%}
+                {%- if m and (":" not in m or m.endswith(":${matrixDomain}")) -%}
+                {{ m.split(":")[0].lstrip("@") }}
+                {%- else -%}
+                new-{{ user.preferred_username }}
+                {%- endif -%}
+              '';
+              confirm_localpart = true;
+              # These only apply when a new account is created.
+              display_name_template = "{{ user.name or user.preferred_username }}";
+              email_template = "{% if user.email_verified %}{{ user.email }}{% endif %}";
+            };
+          }
+        ];
+        # Web clients we trust skip Synapse's "Continue to …?" page after SSO.
+        sso.client_whitelist = [
+          "https://${matrixDomain}/"
+          "https://element.${matrixDomain}/"
+          "https://chat.${matrixDomain}/"
+          "https://s-comm.${matrixDomain}/"
+        ];
 
         # lk-jwt-service runs as an application service (registration above).
         app_service_config_files = [config.sops.templates.lk-jwt-registration.path];
@@ -452,6 +522,9 @@ in {
             "/" = {
               tryFiles = "$uri $uri/ /index.html";
             };
+            # Element Web's "get the app" page, hard-wired to Element's apps.
+            # FluffyChat's site has the store and F-Droid links instead.
+            "/mobile_guide/".return = "302 https://fluffychat.im/";
             "/.well-known/matrix/server" = {
               return = "200 '{\"m.server\": \"${matrixDomain}:443\"}'";
               extraConfig = ''
