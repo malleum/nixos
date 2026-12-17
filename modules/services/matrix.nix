@@ -312,7 +312,9 @@ in {
             client_secret_path = config.sops.secrets.rhysfuller-oidc-client-secret.path;
             client_auth_method = "client_secret_post";
             pkce_method = "always";
-            scopes = ["openid" "profile" "email"];
+            # linked_accounts carries matrix_username; without it every login
+            # looks like a new user.
+            scopes = ["openid" "profile" "email" "linked_accounts"];
             user_profile_method = "userinfo_endpoint";
             # Existing ws42.top accounts are linked by matching username, on
             # first login; after that Synapse follows the rhysfuller.com `sub`.
