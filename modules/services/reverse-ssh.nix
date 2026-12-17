@@ -13,6 +13,7 @@
 # The private half lives in secrets/reverse-ssh.yaml.
 let
   port = 2222;
+  hubAddr = "158.101.121.4"; # minimus
 
   tunnelPubKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAEg2YROL7Nl2smxm+tijtdzdQHqRSbQCxwMGvQZT3v2 reverse-tunnel@magnus";
 
@@ -85,6 +86,17 @@ in {
       serviceConfig = {
         DynamicUser = true;
         LoadCredential = "key:/run/secrets/reverse_ssh_private";
+        # network-online.target only orders us at boot; on a switch that
+        # restarts NetworkManager/iwd it's already reached, and ssh would die
+        # instantly with "Network is unreachable", failing the activation.
+        # Wait (in `activating`, not `failed`) for a route to come back.
+        ExecStartPre = pkgs.writeShellScript "reverse-ssh-wait-route" ''
+          for ((i = 0; i < 60; i++)); do
+            ${pkgs.iproute2}/bin/ip route get ${hubAddr} >/dev/null 2>&1 && exit 0
+            sleep 1
+          done
+          echo "no route to ${hubAddr} after 60s; trying anyway" >&2
+        '';
         # -F /dev/null: ignore any ssh_config; everything is stated here.
         # ExitOnForwardFailure makes a stale listener on minimus a hard
         # failure so systemd retries instead of idling with no forward.
@@ -99,7 +111,7 @@ in {
           "-o ServerAliveInterval=15"
           "-o ServerAliveCountMax=3"
           "-R localhost:${toString port}:localhost:22"
-          "tunnel@158.101.121.4"
+          "tunnel@${hubAddr}"
         ];
         Restart = "always";
         RestartSec = 10;
