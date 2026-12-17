@@ -142,9 +142,7 @@
     };
     # s-comm (FluffyChat fork): desktop app via `src`, web app at
     # s-comm.ws42.top. No `follows`: it pins the newer Flutter it needs.
-    # On the PR branch until LibertyLutherMoffitt/s-comm#1 is merged; then
-    # point at /s-comm.
-    s-comm.url = "github:LibertyLutherMoffitt/s-comm/nix-flake";
+    s-comm.url = "github:LibertyLutherMoffitt/s-comm/s-comm";
     mc = {
       url = "github:malleum/mc";
       inputs.nixpkgs.follows = "nixpkgs";

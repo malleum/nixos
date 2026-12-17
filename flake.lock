@@ -1048,16 +1048,16 @@
         "nixpkgs": "nixpkgs_2"
       },
       "locked": {
-        "lastModified": 1797485194,
+        "lastModified": 1797485772,
         "narHash": "sha256-XIcHnigwYzX9r1FnmJ9HY7lH6Gxdcvgl3RqFPtcwC5U=",
         "owner": "LibertyLutherMoffitt",
         "repo": "s-comm",
-        "rev": "149219e6b3ccf5e7e72771f1a5d20e0394bbd2f9",
+        "rev": "811e9558f70654313f0c0638ff25a27d867527c5",
         "type": "github"
       },
       "original": {
         "owner": "LibertyLutherMoffitt",
-        "ref": "nix-flake",
+        "ref": "s-comm",
         "repo": "s-comm",
         "type": "github"
       }
