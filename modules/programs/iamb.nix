@@ -104,13 +104,12 @@
         };
         settings = {
           message_user_color = true;
-          timestamp_command = ["duod" "-u"];
           notifications = {
             enabled = true;
             via = "desktop";
           };
           username_display = "localpart";
-          user_gutter_width = 16;
+          user_gutter_width = 14;
           image_preview = {};
           sort = {
             chats = ["unread" "recent"];
@@ -179,8 +178,6 @@
             "=t" = ":react thinking<Enter>";
             "=u" = ":react thumbsup<Enter>";
             "=w" = ":react watermelon<Enter>";
-            # Distorted Face (U+1FAEA, Unicode 17): not in iamb's shortcode
-            # list yet, so `react!` sends it literally.
             "=x" = ":react! 🫪<Enter>";
             "=y" = ":react tada<Enter>";
           };
