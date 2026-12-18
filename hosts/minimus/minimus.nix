@@ -7,8 +7,9 @@
       "heartstone"
       "malleusite"
       "matrix"
-      # "mc" -- Minecraft retired here 2026-12-16 (disk space); world backed
-      # up to magnus:~/mc-backups/minecraft-backup-2026-12-16.tar.gz
+      # Minecraft. Off 2026-12-16 to 2026-12-17 for disk space; the world was
+      # restored from magnus:~/mc-backups/minecraft-backup-2026-12-16.tar.gz
+      "mc"
       # Off since 2026-12-16 because they were unused. The modules are kept, so
       # uncomment a tag to bring its relay back:
       # "mechphyll"        -- ~1 KB of traffic in a week
