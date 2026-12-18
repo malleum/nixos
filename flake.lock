@@ -1048,11 +1048,11 @@
         "nixpkgs": "nixpkgs_2"
       },
       "locked": {
-        "lastModified": 1797488134,
-        "narHash": "sha256-Z73BjqursBzg+aBp4ieaAsCT2+3DbHmqveErTsOn8qw=",
+        "lastModified": 1797554597,
+        "narHash": "sha256-iUEJG6rtAm3SQesQgqQ73kxBbfTagQsDTgKbTKaJ/ks=",
         "owner": "LibertyLutherMoffitt",
         "repo": "s-comm",
-        "rev": "5616c16274fe2abeead8340f039d39e0041dfc44",
+        "rev": "1d2c449bd6542a0984f48b11ce16a9c756f11c99",
         "type": "github"
       },
       "original": {
