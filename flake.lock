@@ -647,11 +647,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797525678,
-        "narHash": "sha256-YHPqqYmP+0725czirAjGyWrFZBZ64P0aj9ZwSbswjVg=",
+        "lastModified": 1797618019,
+        "narHash": "sha256-WME/YHzuP5leH7GVsBXlsLxjLNrVu5CaNCvwla157D4=",
         "owner": "malleum",
         "repo": "iamb",
-        "rev": "883fbba0563d67fad58980c65b188f2ef83a9c7d",
+        "rev": "b497956e7d00cdbd73d74b32ca3cac6941150ee4",
         "type": "github"
       },
       "original": {
