@@ -18,18 +18,9 @@
 # The secret: secrets/sygnal.yaml holds one key, `fcm_service_account`, the
 # Firebase service-account JSON (Firebase console > Project settings > Service
 # accounts > Generate new private key). The Firebase project ID is read from
-# that JSON when the service starts, so it is written down nowhere else. Until
-# the file exists (and is `git add`ed, or the flake can't see it) this module
-# only prints a warning, so minimus keeps building. Create it from the repo
-# root, never letting the key touch the disk unencrypted:
-#
-#   modules/secrets/add-sygnal-key.sh ~/Downloads/<project>-firebase-adminsdk-<id>.json
-#
-# (the script encrypts it to the recipients in .sops.yaml, `git add`s the
-# result and shreds the download). Or pipe it in, e.g. from gcloud:
-#
-#   gcloud iam service-accounts keys create /dev/stdout --iam-account <sa-email> \
-#     | modules/secrets/add-sygnal-key.sh -
+# that JSON when the service starts, so it is written down nowhere else. To
+# replace the key: `sops modules/secrets/sygnal.yaml`. Without the file this
+# module only prints a warning, so minimus keeps building.
 #
 # Check after a switch (an app ID it doesn't serve, so nothing is sent):
 #   curl -s https://ws42.top/_matrix/push/v1/notify \
@@ -153,7 +144,7 @@ in {
     {
       warnings = lib.optional (!hasKey) ''
         sygnal: modules/secrets/sygnal.yaml is missing, so the s-comm push
-        gateway is off. Add the Firebase key with modules/secrets/add-sygnal-key.sh.
+        gateway is off. Put the Firebase key there under fcm_service_account.
       '';
     }
     // lib.optionalAttrs hasKey {

@@ -13,8 +13,6 @@
 {inputs, ...}: let
   matrixDomain = "ws42.top";
   adminDomain = "admin.ws42.top";
-  # FluffyChat Web (trial alongside Element Web; separate origin, so no shared sessions)
-  chatDomain = "chat.ws42.top";
   # s-comm Web (our FluffyChat fork, github:LibertyLutherMoffitt/s-comm)
   scommDomain = "s-comm.ws42.top";
   matrixSecretsFile = ../secrets/matrix.yaml;
@@ -86,36 +84,6 @@ in {
         };
       };
     };
-
-    # FluffyChat Web with ws42.top preset (skips the homeserver picker).
-    # Keys: see config.sample.json in the FluffyChat source.
-    #
-    # nixpkgs' build skips upstream's scripts/prepare-web.sh, so it lacks the
-    # LiveKit E2EE worker (e2ee.worker.dart.js, HKDF-patched) and the
-    # native_executor/Imaging helpers. Without the worker, calls die with
-    # "Null check operator used on a null value" on join. Take those files from
-    # the upstream release of the same version, whose pubspec.lock is identical.
-    fluffychatUpstreamWeb = pkgs.fetchzip {
-      url = "https://github.com/krille-chan/fluffychat/releases/download/v${pkgs.fluffychat-web.version}/fluffychat-web.tar.gz";
-      hash = "sha256-mH6rqJn9hwZBM+5oshtulpcH/TaUc9FjfZIlHlxbY9E=";
-    };
-    fluffychatWeb = pkgs.runCommandLocal "fluffychat-web-configured" {} ''
-      cp -r ${pkgs.fluffychat-web} $out
-      chmod -R +w $out
-      # Fails the build (instead of serving a mismatched worker) if nixpkgs
-      # bumps fluffychat-web: update the hash above then.
-      cmp ${pkgs.fluffychat-web}/version.json ${fluffychatUpstreamWeb}/web/version.json
-      for f in e2ee.worker.dart.js native_executor.js Imaging.js Imaging.wasm; do
-        cp ${fluffychatUpstreamWeb}/web/$f $out/$f
-      done
-      cat > $out/config.json <<'JSON'
-      ${builtins.toJSON {
-        applicationName = "ws42";
-        defaultHomeserver = matrixDomain;
-        presetHomeserver = matrixDomain;
-      }}
-      JSON
-    '';
 
     # s-comm Web, ws42.top preset. Its flake's web build already includes the
     # E2EE worker and Imaging files. The output is plain files with no store
@@ -346,7 +314,6 @@ in {
         sso.client_whitelist = [
           "https://${matrixDomain}/"
           "https://element.${matrixDomain}/"
-          "https://chat.${matrixDomain}/"
           "https://s-comm.${matrixDomain}/"
         ];
 
@@ -606,20 +573,6 @@ in {
               extraConfig = "default_type image/png;";
             };
           });
-      };
-
-      # --- FluffyChat Web at chat.ws42.top (static; talks to ws42.top directly) ---
-      virtualHosts.${chatDomain} = {
-        forceSSL = true;
-        enableACME = true;
-        root = fluffychatWeb;
-        locations."/" = {
-          tryFiles = "$uri $uri/ /index.html";
-        };
-        # Don't let browsers keep a stale app shell after a deploy
-        locations."= /index.html".extraConfig = "add_header Cache-Control \"no-cache\";";
-        locations."= /config.json".extraConfig = "add_header Cache-Control \"no-cache\";";
-        locations."= /flutter_service_worker.js".extraConfig = "add_header Cache-Control \"no-cache\";";
       };
 
       # --- s-comm Web at s-comm.ws42.top (static; talks to ws42.top directly) ---
