@@ -17,6 +17,9 @@
       # "ultimate-grapple" -- no players; it only sent idle traffic out
       "reverse-ssh-hub"
       "swade"
+      # s-comm's Android push gateway. Stays off (with a warning) until
+      # modules/secrets/sygnal.yaml holds the Firebase key; see services/sygnal.nix.
+      "sygnal"
     ];
 
     modules = [
