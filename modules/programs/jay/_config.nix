@@ -50,20 +50,21 @@
     mod-mask = ""
     action = ${exec b}
   '') (lib.filter anyMods desktop.binds);
-  sharedRules = lib.concatMapStrings (r: let
-    m = r.match;
-    line = cond: text: lib.optionalString cond "${text}\n";
-  in
-    "\n[[windows]]\n"
-    + line (m ? title) "match.title-regex = ${toml (m.title or "")}"
-    + line (m ? titleExact) "match.title = ${toml (m.titleExact or "")}"
-    + line (m ? appId) "match.app-id = ${toml (m.appId or "")}"
-    + line (m ? appIdRegex) "match.any = [{ app-id-regex = ${toml (m.appIdRegex or "")} }, { x-class-regex = ${toml (m.appIdRegex or "")} }]"
-    + line (m ? notTitle) "match.not.title-regex = ${toml (m.notTitle or "")}"
-    + line (r ? workspace && (r.justMapped or true)) "match.just-mapped = true"
-    + line (r ? workspace) ''action = { type = "move-to-workspace", name = ${toml (r.workspace or "")} }''
-    + line (r.float or false) ''initial-tile-state = "floating"'')
-  desktop.rules;
+  sharedRules =
+    lib.concatMapStrings (r: let
+      m = r.match;
+      line = cond: text: lib.optionalString cond "${text}\n";
+    in
+      "\n[[windows]]\n"
+      + line (m ? title) "match.title-regex = ${toml (m.title or "")}"
+      + line (m ? titleExact) "match.title = ${toml (m.titleExact or "")}"
+      + line (m ? appId) "match.app-id = ${toml (m.appId or "")}"
+      + line (m ? appIdRegex) "match.any = [{ app-id-regex = ${toml (m.appIdRegex or "")} }, { x-class-regex = ${toml (m.appIdRegex or "")} }]"
+      + line (m ? notTitle) "match.not.title-regex = ${toml (m.notTitle or "")}"
+      + line (r ? workspace && (r.justMapped or true)) "match.just-mapped = true"
+      + line (r ? workspace) ''action = { type = "move-to-workspace", name = ${toml (r.workspace or "")} }''
+      + line (r.float or false) ''initial-tile-state = "floating"'')
+    desktop.rules;
 
   # Monitor config per host
   # NOTE: Run `jay randr` to discover serial numbers and connector names,
@@ -287,8 +288,6 @@
       ${mod}-i = [{ type = "show-workspace", name = "2" }, "warp-mouse-to-focus", { type = "exec", exec = { shell = "rm -f \"$XDG_RUNTIME_DIR/jay-session-apps/iamb\"; systemctl --user start iamb.service" } } ]
       ${mod}-shift-i = [{ type = "show-workspace", name = "5" }, "warp-mouse-to-focus"]
       ${mod}-ctrl-c = "open-control-center"
-      # Bitwarden's parked window (see the overlay `b` below): show/hide it.
-      ${mod}-alt-b = { type = "toggle-overlay", name = "b" }
 
       # ─ Power menu ─
       ${mod}-ctrl-e = { type = "exec", exec = "${powerMenu}/bin/jay-power-menu" }
@@ -395,38 +394,10 @@
       # ── Window Rules (../_desktop.nix) ───────────────────────────
       ${sharedRules}
 
-      # The Bitwarden extension's window. It opens itself to run the
-      # system-authentication unlock (once per browser start), which is never
-      # a moment anyone wants to look at it, so it is sent to a workspace of
-      # its own (`b`) that nothing shows; super-alt-b brings it up.
-      #
-      # `b` is an overlay, not a normal workspace, because jay only destroys
-      # an empty normal workspace when you switch *away* from it
-      # (show_normal_workspace in src/tree/output.rs). A hidden one whose last
-      # window closes just sits in the bar, empty, until visited. A hidden
-      # overlay is never drawn in the bar at all, with or without windows.
-      # The latch hides it if the window closes while it is being shown, and
-      # jay destroys an overlay that is hidden while empty; on an already
-      # hidden overlay it is a no-op.
-      #
-      # This is an `action`, which fires when the title starts matching, and
-      # not initial-tile-state/initial-floating-position, which would let it
-      # be parked off-screen without ever appearing: those are read once, at
-      # map time, and Firefox maps the window before giving it this title.
-      # Traced 2026-11-12: at its first buffer the window is title "Mozilla
-      # Firefox", app-id "firefox", no parent, no tag -- exactly what any new
-      # Firefox window is -- and the "Extension: ..." title follows 45 ms
-      # later. Nothing jay can match on tells the two apart in time, so the
-      # window is visible, tiled, for those few frames. No action can place a
-      # floating window afterwards either.
-      [[windows]]
-      match.app-id-regex = "^firefox"
-      match.title-regex = "^Extension: \\(Bitwarden Password Manager\\)"
-      action = { type = "move-to-workspace", name = "b" }
-      latch = { type = "hide-overlay", name = "b" }
-
-      [workspaces."b"]
-      type = "overlay"
+      # No rule for the Bitwarden extension's window, on purpose. Hiding the
+      # unlock window it opens once per browser start also hides its passkey
+      # prompts, which match the same app-id and title prefix, and the login
+      # then hangs waiting on a prompt nobody can see.
 
       # ── Client Rules (grant privileged protocol access) ─────────
       [[clients]]
