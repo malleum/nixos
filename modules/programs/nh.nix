@@ -1,5 +1,11 @@
 {
-  flake.modules.nixos.base = {hostConfig, ...}: {
+  flake.modules.nixos.base = {
+    hostConfig,
+    pkgs,
+    ...
+  }: {
+    environment.systemPackages = [pkgs.dix];
+
     environment.variables = {
       NH_NO_CHECKS = 1;
       # Every host gives wheel NOPASSWD sudo (modules/system/security.nix), so
