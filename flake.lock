@@ -880,6 +880,22 @@
         "type": "github"
       }
     },
+    "nixpkgs_3": {
+      "locked": {
+        "lastModified": 1797333387,
+        "narHash": "sha256-9v7b6pvlx1WyNgmmyRbquy/NZUev21epOQBK3x6jFUM=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "0e38b80e89954d74990f056730ca713b6d95cdd6",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixos-unstable",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
     "nur": {
       "inputs": {
         "flake-parts": "flake-parts_4",
@@ -994,6 +1010,7 @@
         "pipedream": "pipedream",
         "rask": "rask",
         "s-comm": "s-comm",
+        "s-comm-dev": "s-comm-dev",
         "sops-nix": "sops-nix",
         "stable": "stable",
         "stylix": "stylix",
@@ -1048,11 +1065,30 @@
         "nixpkgs": "nixpkgs_2"
       },
       "locked": {
-        "lastModified": 1797554597,
-        "narHash": "sha256-iUEJG6rtAm3SQesQgqQ73kxBbfTagQsDTgKbTKaJ/ks=",
+        "lastModified": 1797950143,
+        "narHash": "sha256-ODEHCbNDDOxOYu4ogF9rzO6jc+EI3iBgQ3HoIZVcADI=",
         "owner": "LibertyLutherMoffitt",
         "repo": "s-comm",
-        "rev": "1d2c449bd6542a0984f48b11ce16a9c756f11c99",
+        "rev": "3524c79e4a6164e6a00872df2fde4d573ae549dc",
+        "type": "github"
+      },
+      "original": {
+        "owner": "LibertyLutherMoffitt",
+        "ref": "stable",
+        "repo": "s-comm",
+        "type": "github"
+      }
+    },
+    "s-comm-dev": {
+      "inputs": {
+        "nixpkgs": "nixpkgs_3"
+      },
+      "locked": {
+        "lastModified": 1797950143,
+        "narHash": "sha256-ODEHCbNDDOxOYu4ogF9rzO6jc+EI3iBgQ3HoIZVcADI=",
+        "owner": "LibertyLutherMoffitt",
+        "repo": "s-comm",
+        "rev": "3524c79e4a6164e6a00872df2fde4d573ae549dc",
         "type": "github"
       },
       "original": {

@@ -140,9 +140,12 @@
       url = "github:malleum/cerbo";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    # s-comm (FluffyChat fork): desktop app via `src`, web app at
-    # s-comm.ws42.top. No `follows`: it pins the newer Flutter it needs.
-    s-comm.url = "github:LibertyLutherMoffitt/s-comm/s-comm";
+    # s-comm (FluffyChat fork). No `follows`: it pins the newer Flutter it
+    # needs. `stable` only moves to release tags, so s-comm.ws42.top on
+    # minimus serves releases; `s-comm-dev` follows every change, for the
+    # desktop app via `src`.
+    s-comm.url = "github:LibertyLutherMoffitt/s-comm/stable";
+    s-comm-dev.url = "github:LibertyLutherMoffitt/s-comm/s-comm";
     mc = {
       url = "github:malleum/mc";
       inputs.nixpkgs.follows = "nixpkgs";
