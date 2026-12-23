@@ -68,6 +68,16 @@ in {
         rev = "v${version}";
         hash = "sha256-3edws4rGMBRy5fMbV1pjz3e7WaSvaTcn2RkJbGTz3P4=";
       };
+      # Sygnal makes a second Twisted reactor and runs only that one. On Python
+      # 3.14 the two no longer share an event loop, and Twisted's TLS code
+      # schedules its writes on the first, so requests to Firebase were never
+      # sent and every push hung. Run the installed reactor instead. Still
+      # needed on Sygnal's main as of 2026-12-23.
+      postPatch = ''
+        substituteInPlace sygnal/sygnal.py --replace-fail \
+          'custom_reactor = cast(SygnalReactor, asyncioreactor.AsyncioSelectorReactor())' \
+          'from twisted.internet import reactor as custom_reactor'
+      '';
       build-system = [py.poetry-core];
       # Pinned below what nixpkgs has; the parts Sygnal uses haven't changed
       # (aioapns is only loaded for iOS pushkins, which we don't configure).
