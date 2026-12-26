@@ -118,11 +118,11 @@
         "systems": "systems"
       },
       "locked": {
-        "lastModified": 1797919299,
-        "narHash": "sha256-ZK2gbumP+IzS89hpOyP199mN4xn9xl4I0gGUuAmgHbw=",
+        "lastModified": 1798084898,
+        "narHash": "sha256-Ztv4tcifZcam+a2qGNeJLWXaCfAYe+FKeMT93eXHAXs=",
         "owner": "sadjow",
         "repo": "claude-code-nix",
-        "rev": "acded5e7ea142955ecd193c1e95738a4b2f96bfd",
+        "rev": "474379da59b9ff0a2cdeadc64eabdc738071cfd0",
         "type": "github"
       },
       "original": {
@@ -139,11 +139,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797901745,
-        "narHash": "sha256-O4l5GFgmCGLeLcpTAselXlDNScvZdnyxUJ9a6LassGQ=",
+        "lastModified": 1797988049,
+        "narHash": "sha256-IK+lqWZAqaxbrIqb+I2hgcKI2W893AEFvslOfMXR1RU=",
         "owner": "aaddrick",
         "repo": "claude-desktop-debian",
-        "rev": "d5637719c1f04081ced3c77f861ada4f01e90d06",
+        "rev": "c96ef07a397af002bff0c10c567f78f2de11607f",
         "type": "github"
       },
       "original": {
@@ -624,11 +624,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797947730,
-        "narHash": "sha256-k43TF/UcOVGea9bDjoanhevvhwjc2xe+JACCdN8cMys=",
+        "lastModified": 1798081427,
+        "narHash": "sha256-jG8yArUAT/y+3AZhlIkb5jQvKiLwk5zS7Osvq5U5FvY=",
         "owner": "nix-community",
         "repo": "home-manager",
-        "rev": "2bceff1495c3d01fd16f646361c7916b4c1a577c",
+        "rev": "46141248e1f027240150fe3c140c25ec66523efa",
         "type": "github"
       },
       "original": {
@@ -728,11 +728,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798056919,
-        "narHash": "sha256-VsYDvfTAc/fSd/oRb0wmyD3eIfMgVlD80cA2egMqd9E=",
+        "lastModified": 1798135592,
+        "narHash": "sha256-WnTcgTKGokNTbcUHQJN531L1uFN+jHpqV8YOkD/wcBo=",
         "owner": "malleum",
         "repo": "malleusite",
-        "rev": "ad75800d242954a7fba762afe99feecf2dd2cd54",
+        "rev": "2e5ceb3cb200f51c754b02a5fed8e9833eddb123",
         "type": "github"
       },
       "original": {
@@ -904,11 +904,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797952399,
-        "narHash": "sha256-VM7GF48kX4JI912XA3T4GxrpKnWL/QIFA5Gm4qtlkI0=",
+        "lastModified": 1798125587,
+        "narHash": "sha256-jt3wHuFt2BdAMTDWQi+c3J0ydiCasID69PVXpMpvt8U=",
         "owner": "nix-community",
         "repo": "NUR",
-        "rev": "e9726b7251f0b5da5df23e766cb1e2e68014384b",
+        "rev": "a7220728e61141967f86fb1d9d8da6476d47cb45",
         "type": "github"
       },
       "original": {
@@ -1047,11 +1047,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797928851,
-        "narHash": "sha256-pXkQXqGyuZ4H110nYi+pavdaaCNVsfbCxShLK3Ay378=",
+        "lastModified": 1798101307,
+        "narHash": "sha256-haDRG2CRLc/xHMMx4mXyP+V4gugRZKQ7KT8Dy5EJBPM=",
         "owner": "oxalica",
         "repo": "rust-overlay",
-        "rev": "89ad41d86bb5421d52198948dcbaf30279c071cc",
+        "rev": "1d4d0e1bdcafcbabe88c47b106d403765008b47e",
         "type": "github"
       },
       "original": {
@@ -1084,11 +1084,11 @@
         "nixpkgs": "nixpkgs_3"
       },
       "locked": {
-        "lastModified": 1798057186,
-        "narHash": "sha256-ha0g5uuhPvkJ5LGG6o8OvraoibJG/PWdrVYEfOzl1Nw=",
+        "lastModified": 1798074973,
+        "narHash": "sha256-/NJESDLpGSdKmU6Jww0FVqPr/J7PzyLvbIOsUKhTi7c=",
         "owner": "LibertyLutherMoffitt",
         "repo": "s-comm",
-        "rev": "55e679b26b84b68cb0d4a12e06ff61436cbe8a9b",
+        "rev": "0c9925ce6daaf6b12ba3427a9c9a8d3d1bb62dd0",
         "type": "github"
       },
       "original": {
@@ -1120,11 +1120,11 @@
     },
     "stable": {
       "locked": {
-        "lastModified": 1797783218,
-        "narHash": "sha256-H5FnbjfEJTvkQucHt5CnEaFY4FJnNf8LvGdkVTjKRNI=",
+        "lastModified": 1797892221,
+        "narHash": "sha256-prwHy0C0QfNuCFloU3kYw4FWSNToAoMHHJ2wrAoMJSw=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "9412c2842aee838d1bcee360844529da829c1c21",
+        "rev": "d2459b10f99a84d4807eb2be29a0bb2ff2330323",
         "type": "github"
       },
       "original": {
@@ -1174,11 +1174,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797865115,
-        "narHash": "sha256-hZigF3QzGIXvVQTKaNQxwSVc4zAn/lv5q49ReFNCLmU=",
+        "lastModified": 1797969141,
+        "narHash": "sha256-eRhZEQC4bzX99q2sN3hyRcro3PdBovyu5Ayk7JoA7HY=",
         "owner": "malleum",
         "repo": "swadesite",
-        "rev": "473ddb8c1f95d70742bf4f5d1e32cea03869cf94",
+        "rev": "b8347d922649f22c7f60f426ecb8ea82b936de74",
         "type": "github"
       },
       "original": {
