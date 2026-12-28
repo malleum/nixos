@@ -49,19 +49,22 @@ const PR_SET_PDEATHSIG: i32 = 1;
 ///   * Two spaces after the icon, one before the closing cap: the icon's
 ///     overhang visually swallows the first.
 fn pill(name: &str, color: &str, icon: char, value: &str) -> String {
+    pill_around(name, &format!("<span foreground='{color}'>{icon}  </span>{value}"))
+}
+
+/// The pill's fill and caps around ready-made markup.
+fn pill_around(name: &str, body: &str) -> String {
     format!(
         concat!(
             r#"{{"name":"{name}","markup":"pango","full_text":""#,
             "<span foreground='{pill}'>\u{E0B6}</span>",
-            "<span bgcolor='{pill}'><span foreground='{color}'>{icon}  </span>{value} </span>",
+            "<span bgcolor='{pill}'>{body} </span>",
             "<span foreground='{pill}'>\u{E0B4}</span>",
             r#""}}"#,
         ),
         name = name,
         pill = C_PILL,
-        color = color,
-        icon = icon,
-        value = value,
+        body = body,
     )
 }
 
@@ -212,20 +215,20 @@ fn weather_block() -> Option<String> {
     let temp: i32 = fields.next()?.parse().ok()?;
     let code: u32 = fields.next()?.parse().ok()?;
     let day = fields.next()? == "1";
+    // Colour emoji, unlike the other pills' glyphs, so no accent colour applies.
+    // U+FE0F asks for the colour form of characters that also have a text form.
     let icon = match code {
-        0 | 1 if day => '\u{F0599}',         // clear: sun
-        0 | 1 => '\u{F0594}',                // clear: moon
-        2 if day => '\u{F0595}',             // partly cloudy
-        2 => '\u{F0F31}',                    // partly cloudy, night
-        45 | 48 => '\u{F0591}',              // fog
-        56 | 57 | 66 | 67 => '\u{F067F}',    // freezing drizzle / rain
-        51..=55 | 61 | 63 | 80 | 81 => '\u{F0597}', // drizzle, rain, showers
-        65 | 82 => '\u{F0596}',              // heavy rain
-        71..=77 | 85 | 86 => '\u{F0598}',    // snow
-        95..=99 => '\u{F0593}',              // thunderstorm
-        _ => '\u{F0590}',                    // 3: overcast
+        0 | 1 if day => "\u{2600}\u{FE0F}",       // clear: sun
+        0 | 1 => "\u{1F319}",                     // clear: moon
+        2 if day => "\u{26C5}",                   // partly cloudy
+        45 | 48 => "\u{1F32B}\u{FE0F}",           // fog
+        51..=55 | 61..=65 | 80..=82 => "\u{1F327}\u{FE0F}", // drizzle, rain, showers
+        56 | 57 | 66 | 67 => "\u{1F328}\u{FE0F}", // freezing drizzle / rain
+        71..=77 | 85 | 86 => "\u{2744}\u{FE0F}",  // snow
+        95..=99 => "\u{26C8}\u{FE0F}",            // thunderstorm
+        _ => "\u{2601}\u{FE0F}",                  // overcast, or partly cloudy at night
     };
-    Some(pill("weather", C_WEATHER, icon, &format!("{temp}°C")))
+    Some(pill_around("weather", &format!("{icon} {temp}°C")))
 }
 
 /// Kill any jay-status the same jay started before this one: a leftover from
