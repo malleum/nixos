@@ -298,7 +298,7 @@ in {
       }
       {
         key = "MOD-ctrl-s";
-        sh = "${pkgs.wl-clipboard}/bin/wl-paste | ${pkgs.satty}/bin/satty -f -";
+        sh = "${pkgs.wl-clipboard}/bin/wl-paste --type image | ${pkgs.satty}/bin/satty -f -";
         privileged = true;
       }
 
