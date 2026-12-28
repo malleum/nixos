@@ -647,11 +647,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797618019,
-        "narHash": "sha256-WME/YHzuP5leH7GVsBXlsLxjLNrVu5CaNCvwla157D4=",
+        "lastModified": 1798474872,
+        "narHash": "sha256-jon/qcjLWso6EEkbCyMCoQmPVO0l++ddMQmrv+Tp0wY=",
         "owner": "malleum",
         "repo": "iamb",
-        "rev": "b497956e7d00cdbd73d74b32ca3cac6941150ee4",
+        "rev": "42c2a7e14f3ae0ff2ce2f22d34f0da65dba2f853",
         "type": "github"
       },
       "original": {
@@ -1084,11 +1084,11 @@
         "nixpkgs": "nixpkgs_3"
       },
       "locked": {
-        "lastModified": 1798074973,
-        "narHash": "sha256-/NJESDLpGSdKmU6Jww0FVqPr/J7PzyLvbIOsUKhTi7c=",
+        "lastModified": 1798470776,
+        "narHash": "sha256-1WXPluqDArB5s1ZokEozSt6g1cWe5mgkj4/fCT8lBbY=",
         "owner": "LibertyLutherMoffitt",
         "repo": "s-comm",
-        "rev": "0c9925ce6daaf6b12ba3427a9c9a8d3d1bb62dd0",
+        "rev": "4589269bcc851427639426914dd3beee014f50dc",
         "type": "github"
       },
       "original": {

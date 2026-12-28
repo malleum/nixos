@@ -7,12 +7,15 @@
     # a rendering of themselves).
     store = pkgs.writeShellApplication {
       name = "cliphist-store";
-      runtimeInputs = with pkgs; [cliphist gnugrep wl-clipboard];
+      runtimeInputs = with pkgs; [cliphist coreutils gnugrep wl-clipboard];
       text = ''
         types=$(wl-paste --list-types 2>/dev/null) || types=
-        if ! grep -q '^text/plain' <<<"$types"; then
+        if grep -qx 'text/html' <<<"$types" && ! grep -q '^text/plain' <<<"$types"; then
           image=$(grep -m1 -x 'image/png' <<<"$types" || grep -m1 '^image/' <<<"$types" || true)
           if [ -n "$image" ]; then
+            # Finish the transfer on stdin before asking for another: an app
+            # that serves one at a time would block on it and never send this.
+            cat >/dev/null
             wl-paste --type "$image" | cliphist store
             exit
           fi

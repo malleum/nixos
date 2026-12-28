@@ -150,6 +150,7 @@
             "gu" = ":unreact<Enter>";
             "gx" = ":open<Enter>";
             "gX" = ":download<Enter>";
+            "gy" = ":copy<Enter>";
             "<C-C>" = ":cancel!<Enter>";
 
             # Clipboard paste, matching the nvim leader maps.
