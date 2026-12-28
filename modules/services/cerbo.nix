@@ -54,6 +54,10 @@
     + mcLocal;
 in {
   flake.modules.nixos.cerbo = {
+    lib,
+    pkgs,
+    ...
+  }: {
     imports = [inputs.cerbo.nixosModules.default];
 
     services.cerbo = {
@@ -61,6 +65,23 @@ in {
       # The 7700 XT. Vulkan also sees the Raphael iGPU, and render-node order
       # is not stable on magnus (see hardware/amd.nix).
       vulkanDevice = "1002:747e";
+      # llama.cpp 1.2.0 builds its own shaderc and downloads the sources, which
+      # fails in the sandbox. Same fix as nixpkgs fee8ad71f (2026-12-26); drop
+      # this whole option once nixos-unstable has it.
+      llamaCpp = let
+        shadercSources = pkgs.runCommand "llama-cpp-shaderc-sources" {} ''
+          cp -r --no-preserve=mode ${pkgs.shaderc.src} $out
+          ln -s ${pkgs.glslang.src} $out/third_party/glslang
+          ln -s ${pkgs.spirv-tools.src} $out/third_party/spirv-tools
+          ln -s ${pkgs.spirv-headers.src} $out/third_party/spirv-headers
+        '';
+      in
+        (pkgs.llama-cpp.override {vulkanSupport = true;}).overrideAttrs (old: {
+          nativeBuildInputs = old.nativeBuildInputs ++ [pkgs.python3];
+          cmakeFlags =
+            old.cmakeFlags
+            ++ [(lib.cmakeFeature "GGML_VULKAN_SHADERC_SOURCE_DIR" shadercSources.outPath)];
+        });
       # Short: amdgpu will page an idle model out to RAM when a game wants the
       # VRAM, but games size their textures from the free VRAM they see at
       # launch, and a reload from page cache is only ~3 s.
