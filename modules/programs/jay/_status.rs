@@ -11,7 +11,8 @@
 //     main loop the moment a sink or source changes. Only the audio blocks
 //     are re-read then.
 //   * Everything else refreshes on a fixed 2s tick, so it never gates audio.
-//     Nothing here touches the network: the claude pill only reads a file.
+//     Nothing here touches the network: the claude and weather pills only read
+//     files that timers write.
 
 use std::io::{BufRead, BufReader, Write};
 use std::os::unix::process::CommandExt;
@@ -196,6 +197,37 @@ fn claude_block() -> Option<String> {
     Some(pill("claude", color, '\u{F06A9}', &format!("c{code} d{desktop}")))
 }
 
+/// Local temperature and conditions, from the "<temp> <WMO code> <is_day>" file
+/// that `weather --bar` writes on a timer. Hidden once the file is over two
+/// hours old (offline), rather than showing old weather as current.
+fn weather_block() -> Option<String> {
+    let dir = std::env::var_os("XDG_RUNTIME_DIR")?;
+    let path = std::path::Path::new(&dir).join("weather");
+    let modified = std::fs::metadata(&path).ok()?.modified().ok()?;
+    if modified.elapsed().is_ok_and(|age| age > Duration::from_secs(2 * 60 * 60)) {
+        return None;
+    }
+    let text = std::fs::read_to_string(&path).ok()?;
+    let mut fields = text.split_whitespace();
+    let temp: i32 = fields.next()?.parse().ok()?;
+    let code: u32 = fields.next()?.parse().ok()?;
+    let day = fields.next()? == "1";
+    let icon = match code {
+        0 | 1 if day => '\u{F0599}',         // clear: sun
+        0 | 1 => '\u{F0594}',                // clear: moon
+        2 if day => '\u{F0595}',             // partly cloudy
+        2 => '\u{F0F31}',                    // partly cloudy, night
+        45 | 48 => '\u{F0591}',              // fog
+        56 | 57 | 66 | 67 => '\u{F067F}',    // freezing drizzle / rain
+        51..=55 | 61 | 63 | 80 | 81 => '\u{F0597}', // drizzle, rain, showers
+        65 | 82 => '\u{F0596}',              // heavy rain
+        71..=77 | 85 | 86 => '\u{F0598}',    // snow
+        95..=99 => '\u{F0593}',              // thunderstorm
+        _ => '\u{F0590}',                    // 3: overcast
+    };
+    Some(pill("weather", C_WEATHER, icon, &format!("{temp}°C")))
+}
+
 /// Kill any jay-status the same jay started before this one: a leftover from
 /// before a config reload. Matching the parent keeps a copy run by hand in a
 /// terminal from killing the real bar.
@@ -295,6 +327,7 @@ fn main() {
             slow.push(memory_block());
             slow.push(disk_block());
             slow.extend(battery_block());
+            slow.extend(weather_block());
             slow.push(pill("clock", C_DATE, '\u{F0E17}', &format!("{:02}-{:02}", now.month, now.day)));
             slow.push(pill("duod", C_DUOD, '\u{F051B}', &duod));
             slow.push(spacer());

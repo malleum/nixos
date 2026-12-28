@@ -93,6 +93,7 @@
       jay-window-switch
       jay-osd
       claude-updates
+      weather
       ;
 
     # The bar's "claude releases behind" pill. Only manus polls GitHub; on other
@@ -194,6 +195,18 @@
           exec = "${pkgs.swayosd}/bin/swayosd-server --top-margin 0.05";
         };
       }
+      // {
+        # The bar's weather pill. Retries until the network is up, e.g. at login.
+        weather = {
+          Unit.Description = "Fetch local weather for the bar";
+          Service = {
+            Type = "oneshot";
+            ExecStart = "${weather}/bin/weather --bar";
+            Restart = "on-failure";
+            RestartSec = 60;
+          };
+        };
+      }
       // lib.optionalAttrs claudePill {
         claude-updates = {
           Unit.Description = "Count pending claude-code / claude-desktop releases for the bar";
@@ -206,16 +219,30 @@
         };
       };
 
-    systemd.user.timers = lib.optionalAttrs claudePill {
-      claude-updates = {
-        Unit.Description = "Poll for claude-code / claude-desktop releases";
-        Timer = {
-          OnStartupSec = "30s";
-          OnUnitActiveSec = "10min";
+    systemd.user.timers =
+      {
+        # Wall-clock rather than OnUnitActiveSec, so a laptop that slept past a
+        # poll refreshes on resume.
+        weather = {
+          Unit.Description = "Poll local weather";
+          Timer = {
+            OnStartupSec = "5s";
+            OnCalendar = "*:0/15";
+            RandomizedDelaySec = "30s";
+          };
+          Install.WantedBy = ["timers.target"];
         };
-        Install.WantedBy = ["timers.target"];
+      }
+      // lib.optionalAttrs claudePill {
+        claude-updates = {
+          Unit.Description = "Poll for claude-code / claude-desktop releases";
+          Timer = {
+            OnStartupSec = "30s";
+            OnUnitActiveSec = "10min";
+          };
+          Install.WantedBy = ["timers.target"];
+        };
       };
-    };
 
     xdg.configFile."jay/config.toml".text = jayConfig;
 

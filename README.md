@@ -188,6 +188,7 @@ the status bar.
 
 - Status bar: a small Rust program (`jay/_status.rs`) speaking i3bar JSON.
   Audio updates instantly; everything else refreshes every two seconds.
+  Weather is polled every 15 minutes for wherever the public IP says you are.
 - Theme: stylix sets base16 colours once, and jay, the status bar, rofi,
   notifications and the lock screen all read from them.
 
