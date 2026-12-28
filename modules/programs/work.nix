@@ -115,7 +115,6 @@
     home.packages = with pkgs; [
       awscli2
       glab
-      gpclient # GlobalProtect VPN
       inputs.fix-python.packages.${pkgs.stdenv.hostPlatform.system}.default
       openvpn
       pnpm # typescript-code; it switches itself to the version package.json pins
