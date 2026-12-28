@@ -130,6 +130,8 @@
       # lives in modules/scripts and is built by `pkgs.callPackage path {}`,
       # so it cannot be handed a theme-dependent derivation as an argument.
       jayLock
+      # The robot in the bar's claude pill.
+      (import ./_clawd-font.nix {inherit pkgs;})
       pkgs.satty
       pkgs.playerctl
       pkgs.swayosd
@@ -209,7 +211,7 @@
       }
       // lib.optionalAttrs claudePill {
         claude-updates = {
-          Unit.Description = "Count pending claude-code / claude-desktop releases for the bar";
+          Unit.Description = "Count pending claude-code releases for the bar";
           Service = {
             Type = "oneshot";
             # environment.variables does not reach user units.
@@ -235,7 +237,7 @@
       }
       // lib.optionalAttrs claudePill {
         claude-updates = {
-          Unit.Description = "Poll for claude-code / claude-desktop releases";
+          Unit.Description = "Poll for claude-code releases";
           Timer = {
             OnStartupSec = "30s";
             OnUnitActiveSec = "10min";

@@ -188,16 +188,15 @@ fn battery_block() -> Option<String> {
     Some(pill("battery", color, icon, &format!("{text}%")))
 }
 
-/// Releases the claude-code / claude-desktop flake inputs are behind, as
-/// "c<N> d<M>". The count file is written by `claude-updates --bar` from a
-/// timer that only manus runs, so other hosts never show the pill.
+/// Releases the claude-code flake input is behind. The count file is written by
+/// `claude-updates --bar` from a timer that only manus runs, so other hosts
+/// never show the pill. The icon is Clawd, from _clawd-font.nix.
 fn claude_block() -> Option<String> {
     let dir = std::env::var_os("XDG_RUNTIME_DIR")?;
     let text = std::fs::read_to_string(std::path::Path::new(&dir).join("claude-updates")).ok()?;
-    let mut counts = text.split_whitespace();
-    let (code, desktop) = (counts.next()?, counts.next()?);
-    let color = if code == "0" && desktop == "0" { C_DIM } else { C_CLAUDE };
-    Some(pill("claude", color, '\u{F06A9}', &format!("c{code} d{desktop}")))
+    let count = text.split_whitespace().next()?;
+    let icon = format!("<span font_family='Clawd' foreground='{C_CLAUDE}'>\u{10C1A0}</span>");
+    Some(pill_around("claude", &format!("{icon} {count}")))
 }
 
 /// Local temperature and conditions, from the "<temp> <WMO code> <is_day>" file

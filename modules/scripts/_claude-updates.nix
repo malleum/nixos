@@ -1,13 +1,13 @@
-# claude-updates: how many releases the locked claude-code and claude-desktop
-# flake inputs are behind upstream, i.e. what `claude-up` would pull in.
+# claude-updates: how many releases the locked claude-code flake input is
+# behind upstream, i.e. what `claude-up` would pull in.
 #
 # Counts the version-bump commits between the locked rev and the default
-# branch (GitHub compare API, unauthenticated: 60 requests/hour, two per run).
+# branch (GitHub compare API, unauthenticated: 60 requests/hour, one per run).
 #
-#   claude-updates         print "claude-code N" / "claude-desktop N"
-#   claude-updates --bar   also write "N M" to $XDG_RUNTIME_DIR/claude-updates
-#                          for the jay-status pill. A failed lookup keeps that
-#                          input's previous count.
+#   claude-updates         print "claude-code N"
+#   claude-updates --bar   also write "N" to $XDG_RUNTIME_DIR/claude-updates
+#                          for the jay-status pill. A failed lookup keeps the
+#                          previous count.
 {pkgs}:
 pkgs.writeShellApplication {
   name = "claude-updates";
@@ -26,18 +26,15 @@ pkgs.writeShellApplication {
     }
 
     old_code="?"
-    old_desktop="?"
     if [[ -f $cache ]]; then
-      read -r old_code old_desktop < "$cache" || true
+      read -r old_code _ < "$cache" || true
     fi
 
     code=$(behind claude-code '^chore: update claude-code to version') || code=$old_code
-    desktop=$(behind claude-desktop '^update claude desktop to version') || desktop=$old_desktop
 
     echo "claude-code $code"
-    echo "claude-desktop $desktop"
     if [[ ''${1-} == --bar ]]; then
-      echo "$code $desktop" > "$cache.tmp"
+      echo "$code" > "$cache.tmp"
       mv "$cache.tmp" "$cache"
     fi
   '';
