@@ -4,6 +4,9 @@
       "balefire"
       "cerbo-client"
       "efi"
+      # s-comm's GIF search through Klipy. Stays off (with a warning) until
+      # modules/secrets/klipy.yaml holds the API key; see services/gif-proxy.nix.
+      "gif-proxy"
       "heartstone"
       "malleusite"
       "matrix"
