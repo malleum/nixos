@@ -106,7 +106,7 @@
     };
 
     lerni = {
-      url = "github:malleum/laering_norsk/esperanto-tool";
+      url = "github:malleum/lerni";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 

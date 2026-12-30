@@ -712,17 +712,16 @@
         ]
       },
       "locked": {
-        "lastModified": 1794344173,
-        "narHash": "sha256-BAvVSt94WuLhZI1UDw8uAf7FRVmymnsfgXgtVEk0njo=",
+        "lastModified": 1798661456,
+        "narHash": "sha256-Ars+9/SpAkUv/gaCQbcIhTSlTt1pca7wvEx8jtFyw1w=",
         "owner": "malleum",
-        "repo": "laering_norsk",
-        "rev": "9cb37049aeb1bc39b4b0f8f81a53bfcdd688b34b",
+        "repo": "lerni",
+        "rev": "945f3a39825ec50316be4f3e075ac04a3498b595",
         "type": "github"
       },
       "original": {
         "owner": "malleum",
-        "ref": "esperanto-tool",
-        "repo": "laering_norsk",
+        "repo": "lerni",
         "type": "github"
       }
     },
