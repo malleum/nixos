@@ -17,6 +17,7 @@
       "prt"
       "reverse-ssh"
       "src"
+      "sunshine"
       "vrt"
       "wake"
       "wrk"

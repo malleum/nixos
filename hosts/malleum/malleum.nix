@@ -9,6 +9,7 @@
       "efi"
       "gui"
       "lap"
+      "moonlight"
       "prt"
       "src"
     ];
